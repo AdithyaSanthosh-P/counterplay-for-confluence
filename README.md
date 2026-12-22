@@ -43,7 +43,7 @@ Counterplay turns a Confluence design page into a review you can run. It is for 
 | **0 disagreements** | with an independent second checker, on 1,000 generated designs |
 | **15 of 15** | design pages written blind in plain prose got the right verdict, and none of the 10 failing designs was called safe |
 | **1,064** | automated tests passing (648 for the app and checker, 416 for the interface) |
-| **468 commits** | on the main branch of the private repository this was built in ([why there is only one here](#development-history)) |
+| **468 commits** | on the main branch of the private repository this was built in ([why there are so few here](#development-history)) |
 | **0** | outside calls, servers to run, or language models called by the app |
 
 The evidence numbers link to the command that produced them and its raw output in [**docs/evidence.md**](docs/evidence.md), so you can run them yourself.
@@ -89,7 +89,7 @@ The optional **Counterplay design reviewer** agent in Rovo lists your reviews, r
 
 ## Development history
 
-This repository is a clean snapshot, published as a single commit for the Codegeist 2026 judges. Counterplay was built in a private repository between 15 and 19 December 2026: **468 commits on its main branch** (261 commits of work and 207 merges of reviewed branches). That repository stays private because it also holds our planning notes and internal messages. The source here matches its final commit, `f38322f`, which is what runs in production 2.1.0; only planning documents and agent tooling were left out. Commit ids quoted in [docs/evidence.md](docs/evidence.md) refer to that private history.
+This repository is a clean snapshot, published for the Codegeist 2026 judges. Counterplay was built in a private repository between 15 and 19 December 2026: **468 commits on its main branch** (261 commits of work and 207 merges of reviewed branches). That repository stays private because it also holds our planning notes and internal messages. The source here matches its final commit, `f38322f`, which is what runs in production 2.1.0; only planning documents and agent tooling were left out. Commit ids quoted in [docs/evidence.md](docs/evidence.md) refer to that private history.
 
 ## For developers
 

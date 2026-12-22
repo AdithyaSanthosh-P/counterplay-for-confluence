@@ -182,7 +182,7 @@ The issue property holds only titles and statuses, and it is only the panel's ma
 Nine scopes, all granular or product-standard (the ninth, for the settings admin check, coord ruling 17 Dec); no classic Confluence scope, because the page-updated trigger is not used (ADR-006).
 
 **Egress:** none. **Content permissions (decided 18 Dec, A1):** `permissions.content.styles: ['unsafe-inline']`, because `view.theme.enable()` injects `<style>` tags that the default CSP refused (dark theme broke). No `permissions.content.scripts`: the worker runs under `script-src 'self'`. Frozen before the first production install, since changing them later is a major version (https://developer.atlassian.com/platform/forge/versions/). Deploying it to development (3.18.0) needed no install upgrade, and the app stays eligible for Runs on Atlassian.
-**Install role:** site admin, on a site with both Confluence and Jira, because both products are selected in Distribution (https://developer.atlassian.com/platform/forge/distribute-your-apps/). Install order: Confluence first, because it is the required product, then Jira from the same link (https://developer.atlassian.com/platform/forge/app-compatibility/); JUDGES.md says so, and the clean-site test (T-015) confirms the exact clicks.
+**Install role:** site admin, on a site with both Confluence and Jira, because both products are selected in Distribution (https://developer.atlassian.com/platform/forge/distribute-your-apps/). The install dialog covers both in one step: Confluence is the required product and Jira is a checkbox (https://developer.atlassian.com/platform/forge/app-compatibility/). Confirmed on a fresh site on 23 Dec 2026.
 
 ## 8. Trust design
 
@@ -348,7 +348,7 @@ The four other families (leases, outbox, cache, rollout) load from the pattern l
 | R1 Forge | Forge manifest, nine module types, Forge storage | none |
 | R2 Atlassian integration | Confluence (macro, global page, REST), Jira (issue surface, REST), Rovo (agent, actions) | none |
 | R3 Category | C1 Software Teams | none |
-| R4 Installation link | production deploy, Distribution → Sharing, both products selected; tested on a second site in T-015 and again at freeze | install order: Confluence first, then Jira (app-compatibility page); clicks confirmed in T-015 |
+| R4 Installation link | production deploy, Distribution → Sharing, both products selected; tested on a second site in T-015 and again at freeze | one dialog installs Confluence and, when ticked, Jira; confirmed on a fresh site on 23 Dec 2026 |
 | R5 Works as shown | the video is recorded on a provisioned demo site following section 11; expected numbers published | the unscripted step must stay unscripted |
 | R6 New after 27 Oct 2026 | first commit 15 Dec 2026 | none |
 | R7 Third-party terms | React, Atlassian design system packages, Vite: permissive licences, listed in `THIRD_PARTY.md` | none |

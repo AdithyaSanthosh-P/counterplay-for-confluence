@@ -6,9 +6,9 @@ Every verdict below comes from that checker, never from an AI model. The numbers
 
 ## Before you start
 
-- A site with **Confluence and Jira**, and a site admin to install the app from the link in the submission. Install it in **Confluence first**, then open the same link again and install it in **Jira**. Confluence is the app's required product; Jira adds tests saved on Jira issues and the issue panel.
+- A site with **Confluence and Jira**, and a site admin to install the app from the link in the submission. Open the link, choose your site, tick **Jira** as well, then click **Install**: one step covers both, and takes about a minute. Confluence is the app's required product; Jira adds tests saved on Jira issues and the issue panel.
 - The first time you open Counterplay, Forge may ask you to allow access: click **Allow access**. Every call runs as you, so this is the app asking for your permission, not an error.
-- Nothing else to configure. The sample page goes to your personal space, or else to the first space you can write to. The app asks for a Jira project the first time you save a test there: pick a simple project with a standard issue type, because a project with mandatory custom fields can refuse the new issue (the test is still saved in Confluence).
+- Nothing else to configure. The sample page goes to your personal space, or else to the first space you can write to. The app asks for a Jira project the first time you save a test there. **If the project list is empty, the site has no Jira project yet:** create one in Jira, then reopen the review. Pick a simple project with a standard issue type, because a project with mandatory custom fields can refuse the new issue (the test is still saved in Confluence).
 - The Jira panel shows for people who can edit the issue.
 - Rovo is optional: every check and every result is also a button in the review; only drafting cards from a page's text needs the agent.
 
