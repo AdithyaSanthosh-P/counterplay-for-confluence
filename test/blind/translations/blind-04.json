@@ -1,0 +1,1062 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-04",
+  "title": "Renewing the morning export slot",
+  "horizon": 7,
+  "params": [],
+  "actors": [
+    {
+      "id": "coordinator",
+      "label": "Coordinator",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 a coordinator has leased the empty export slot to the primary builder under ticket 7.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the coordinator reads the slot and lease records.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "primary",
+      "label": "Primary builder",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 a coordinator has leased the empty export slot to the primary builder under ticket 7.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The builders know their own schedule or work order and have no other feedback.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Allow one incident total, either a lost renewal or a primary pause of up to 2 ticks at any time.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A pause leaves the clock running.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There are no other losses, duplicates, crashes, pauses or retries.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "standby",
+      "label": "Standby builder",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A standby builder has a second copy ready.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The builders know their own schedule or work order and have no other feedback.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "ticket",
+      "label": "Current lease ticket",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 a coordinator has leased the empty export slot to the primary builder under ticket 7.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "If the slot is still empty at expiry, the coordinator immediately switches the lease to ticket 8 and sends a work order to the standby.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the coordinator reads the slot and lease records.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "coordinator",
+      "type": {
+        "kind": "int",
+        "min": 7,
+        "max": 8
+      },
+      "init": 7,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "expiry",
+      "label": "Lease expires at the start of tick",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The lease expires at the start of tick 3.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On a renewal received before tick 3, the coordinator moves the expiry to the start of tick 5.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Ticket 8 lasts through tick 7.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the coordinator reads the slot and lease records.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "coordinator",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 8
+      },
+      "init": 3,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "slot",
+      "label": "Export slot",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 a coordinator has leased the empty export slot to the primary builder under ticket 7.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Publication closes the slot.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the coordinator reads the slot and lease records.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "coordinator",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "empty",
+          "published"
+        ]
+      },
+      "init": "empty",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "publishedTag",
+      "label": "Tag of the published file",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The coordinator publishes an incoming file in the delivery step only if the slot is empty and the ticket matches the current, unexpired lease.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "note": "0 means nothing is published.",
+      "scope": "coordinator",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 8
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "renewalSent",
+      "label": "Renewal sent",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The primary sends one renewal for ticket 7 at tick 1 and one finished file tagged 7 at tick 3, without waiting for confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The builders know their own schedule or work order and have no other feedback.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "primary",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "fileSent",
+      "label": "File sent",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The primary sends one renewal for ticket 7 at tick 1 and one finished file tagged 7 at tick 3, without waiting for confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The builders know their own schedule or work order and have no other feedback.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "primary",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "renewal",
+      "label": "Renewal",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The primary sends one renewal for ticket 7 at tick 1 and one finished file tagged 7 at tick 3, without waiting for confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each message takes 0 or 1 tick in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Allow one incident total, either a lost renewal or a primary pause of up to 2 ticks at any time.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "primary",
+      "to": "coordinator",
+      "fields": [
+        {
+          "name": "ticket",
+          "type": {
+            "kind": "int",
+            "min": 7,
+            "max": 8
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "primaryFile",
+      "label": "Primary's file",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The primary sends one renewal for ticket 7 at tick 1 and one finished file tagged 7 at tick 3, without waiting for confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each message takes 0 or 1 tick in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "primary",
+      "to": "coordinator",
+      "fields": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "int",
+            "min": 7,
+            "max": 8
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "workOrder",
+      "label": "Work order",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If the slot is still empty at expiry, the coordinator immediately switches the lease to ticket 8 and sends a work order to the standby.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each message takes 0 or 1 tick in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "coordinator",
+      "to": "standby",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "standbyFile",
+      "label": "Standby's file",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The standby returns its prepared file tagged 8 immediately on receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each message takes 0 or 1 tick in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "standby",
+      "to": "coordinator",
+      "fields": [
+        {
+          "name": "tag",
+          "type": {
+            "kind": "int",
+            "min": 7,
+            "max": 8
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "sendRenewal",
+      "label": "Send the renewal for ticket 7",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The primary sends one renewal for ticket 7 at tick 1 and one finished file tagged 7 at tick 3, without waiting for confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The primary sends overdue items on resuming, in either order if both are due.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Both builders and the coordinator use the same clock.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "primary",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "renewalSent"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "renewal",
+          "fields": {
+            "ticket": {
+              "lit": 7
+            }
+          }
+        },
+        {
+          "set": "renewalSent",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendFile",
+      "label": "Send the file tagged 7",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The primary sends one renewal for ticket 7 at tick 1 and one finished file tagged 7 at tick 3, without waiting for confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The primary sends overdue items on resuming, in either order if both are due.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Both builders and the coordinator use the same clock.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "primary",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "fileSent"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 3
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "primaryFile",
+          "fields": {
+            "tag": {
+              "lit": 7
+            }
+          }
+        },
+        {
+          "set": "fileSent",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "extend",
+      "label": "Move the expiry to the start of tick 5",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a renewal received before tick 3, the coordinator moves the expiry to the start of tick 5.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "coordinator",
+      "trigger": {
+        "on": "receive",
+        "message": "renewal"
+      },
+      "guard": {
+        "op": "lt",
+        "args": [
+          {
+            "now": true
+          },
+          {
+            "lit": 3
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "expiry",
+          "to": {
+            "lit": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ignoreRenewal",
+      "label": "Ignore a later renewal",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It ignores later renewals.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "coordinator",
+      "trigger": {
+        "on": "receive",
+        "message": "renewal"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "now": true
+          },
+          {
+            "lit": 3
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "switchLease",
+      "label": "Switch the lease to ticket 8 and send the work order",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If the slot is still empty at expiry, the coordinator immediately switches the lease to ticket 8 and sends a work order to the standby.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Ticket 8 lasts through tick 7.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "coordinator",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "slot"
+              },
+              {
+                "lit": "empty"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "ticket"
+              },
+              {
+                "lit": 7
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "var": "expiry"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "ticket",
+          "to": {
+            "lit": 8
+          }
+        },
+        {
+          "set": "expiry",
+          "to": {
+            "lit": 8
+          }
+        },
+        {
+          "send": "workOrder"
+        }
+      ]
+    },
+    {
+      "id": "publishPrimary",
+      "label": "Publish the primary's file",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The coordinator publishes an incoming file in the delivery step only if the slot is empty and the ticket matches the current, unexpired lease.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A file arriving exactly at expiry is too late for that lease, even if the handoff has yet to run.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Publication closes the slot.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "coordinator",
+      "trigger": {
+        "on": "receive",
+        "message": "primaryFile"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "slot"
+              },
+              {
+                "lit": "empty"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "field": "tag"
+              },
+              {
+                "var": "ticket"
+              }
+            ]
+          },
+          {
+            "op": "lt",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "var": "expiry"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "slot",
+          "to": {
+            "lit": "published"
+          }
+        },
+        {
+          "set": "publishedTag",
+          "to": {
+            "field": "tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "refusePrimary",
+      "label": "Refuse the primary's file",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The coordinator publishes an incoming file in the delivery step only if the slot is empty and the ticket matches the current, unexpired lease.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A file arriving exactly at expiry is too late for that lease, even if the handoff has yet to run.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "coordinator",
+      "trigger": {
+        "on": "receive",
+        "message": "primaryFile"
+      },
+      "guard": {
+        "op": "not",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "slot"
+                  },
+                  {
+                    "lit": "empty"
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "field": "tag"
+                  },
+                  {
+                    "var": "ticket"
+                  }
+                ]
+              },
+              {
+                "op": "lt",
+                "args": [
+                  {
+                    "now": true
+                  },
+                  {
+                    "var": "expiry"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "publishStandby",
+      "label": "Publish the standby's file",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The coordinator publishes an incoming file in the delivery step only if the slot is empty and the ticket matches the current, unexpired lease.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A file arriving exactly at expiry is too late for that lease, even if the handoff has yet to run.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Publication closes the slot.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "coordinator",
+      "trigger": {
+        "on": "receive",
+        "message": "standbyFile"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "slot"
+              },
+              {
+                "lit": "empty"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "field": "tag"
+              },
+              {
+                "var": "ticket"
+              }
+            ]
+          },
+          {
+            "op": "lt",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "var": "expiry"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "slot",
+          "to": {
+            "lit": "published"
+          }
+        },
+        {
+          "set": "publishedTag",
+          "to": {
+            "field": "tag"
+          }
+        }
+      ]
+    },
+    {
+      "id": "refuseStandby",
+      "label": "Refuse the standby's file",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The coordinator publishes an incoming file in the delivery step only if the slot is empty and the ticket matches the current, unexpired lease.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A file arriving exactly at expiry is too late for that lease, even if the handoff has yet to run.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "coordinator",
+      "trigger": {
+        "on": "receive",
+        "message": "standbyFile"
+      },
+      "guard": {
+        "op": "not",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "slot"
+                  },
+                  {
+                    "lit": "empty"
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "field": "tag"
+                  },
+                  {
+                    "var": "ticket"
+                  }
+                ]
+              },
+              {
+                "op": "lt",
+                "args": [
+                  {
+                    "now": true
+                  },
+                  {
+                    "var": "expiry"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "returnFile",
+      "label": "Return the prepared file tagged 8",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The standby returns its prepared file tagged 8 immediately on receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "standby",
+      "trigger": {
+        "on": "receive",
+        "message": "workOrder"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "send": "standbyFile",
+          "fields": {
+            "tag": {
+              "lit": 8
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 1,
+    "lose": [
+      "renewal"
+    ],
+    "duplicate": [],
+    "crash": [],
+    "pause": [
+      {
+        "actor": "primary",
+        "maxTicks": 2
+      }
+    ]
+  },
+  "requirements": [
+    {
+      "id": "noPrimaryAfterTakeover",
+      "label": "The primary's file is never published after the standby takes over",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Once the standby takes over, the coordinator must never publish the primary’s file.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "ticket"
+              },
+              {
+                "lit": 8
+              }
+            ]
+          },
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "publishedTag"
+              },
+              {
+                "lit": 7
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fileBy7",
+      "label": "A file published by the end of tick 7",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The export slot must contain a published file by the end of tick 7.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The export window closes at the end of tick 7.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "slot"
+          },
+          {
+            "lit": "published"
+          }
+        ]
+      },
+      "by": 7
+    }
+  ]
+}

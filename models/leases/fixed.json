@@ -1,0 +1,876 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "leases-v1",
+  "title": "Lease-protected writes with fencing tokens",
+  "horizon": 6,
+  "params": [
+    {
+      "id": "leaseTicks",
+      "label": "Lease length (ticks)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A client may write only while it holds the lease, and a lease lasts 2 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 2
+    }
+  ],
+  "actors": [
+    {
+      "id": "ownerA",
+      "label": "Client 1",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 1 takes the lease as soon as it starts and then sends its write, with its token, to the storage service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "ownerB",
+      "label": "Client 2",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 2 may take the lease at any time after the current lease has expired, and then sends its write in the same way.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "label": "Storage service",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Two clients write to the storage service, and a lock service makes sure that only one of them holds the lease at a time.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The storage service applies every write it receives.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "leaseUntil",
+      "label": "Lease expires at",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A client may write only while it holds the lease, and a lease lasts 2 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 8
+      },
+      "init": 0,
+      "readers": [
+        "ownerA",
+        "ownerB"
+      ],
+      "writers": [
+        "ownerA",
+        "ownerB"
+      ],
+      "durable": true
+    },
+    {
+      "id": "lastToken",
+      "label": "Last token given",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The lock service gives each new lease a token one higher than the last one it gave.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [
+        "ownerA",
+        "ownerB"
+      ],
+      "writers": [
+        "ownerA",
+        "ownerB"
+      ],
+      "durable": true
+    },
+    {
+      "id": "aState",
+      "label": "Client 1: lease state",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 1 takes the lease as soon as it starts and then sends its write, with its token, to the storage service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "ownerA",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "idle",
+          "holding",
+          "done"
+        ]
+      },
+      "init": "idle",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "aToken",
+      "label": "Client 1: token",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 1 takes the lease as soon as it starts and then sends its write, with its token, to the storage service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The lock service gives each new lease a token one higher than the last one it gave.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "ownerA",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "bState",
+      "label": "Client 2: lease state",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 2 may take the lease at any time after the current lease has expired, and then sends its write in the same way.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "ownerB",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "idle",
+          "holding",
+          "done"
+        ]
+      },
+      "init": "idle",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "bToken",
+      "label": "Client 2: token",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 2 may take the lease at any time after the current lease has expired, and then sends its write in the same way.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The lock service gives each new lease a token one higher than the last one it gave.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "ownerB",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "highest",
+      "label": "Highest token accepted",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "No write is accepted with a token lower than one already accepted.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The storage service remembers the highest token it has accepted and rejects any write with a lower token.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "storage",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "staleWrite",
+      "label": "A lower-token write was accepted",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "No write is accepted with a token lower than one already accepted.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "note": "Records the requirement; it is not part of the real service.",
+      "scope": "storage",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "writeA",
+      "label": "Client 1's write",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 1 takes the lease as soon as it starts and then sends its write, with its token, to the storage service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A client can freeze for up to 3 ticks, for example during a garbage-collection pause, and a write reaches the storage service within 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "ownerA",
+      "to": "storage",
+      "fields": [
+        {
+          "name": "token",
+          "type": {
+            "kind": "int",
+            "min": 0,
+            "max": 2
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "writeB",
+      "label": "Client 2's write",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 2 may take the lease at any time after the current lease has expired, and then sends its write in the same way.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A client can freeze for up to 3 ticks, for example during a garbage-collection pause, and a write reaches the storage service within 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "ownerB",
+      "to": "storage",
+      "fields": [
+        {
+          "name": "token",
+          "type": {
+            "kind": "int",
+            "min": 0,
+            "max": 2
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "acquireA",
+      "label": "Take the lease",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 1 takes the lease as soon as it starts and then sends its write, with its token, to the storage service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "ownerA",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "aState"
+              },
+              {
+                "lit": "idle"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "var": "leaseUntil"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "lastToken",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "lastToken"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "set": "aToken",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "lastToken"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "set": "leaseUntil",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "param": "leaseTicks"
+              }
+            ]
+          }
+        },
+        {
+          "set": "aState",
+          "to": {
+            "lit": "holding"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendA",
+      "label": "Send the write",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 1 takes the lease as soon as it starts and then sends its write, with its token, to the storage service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "ownerA",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "aState"
+          },
+          {
+            "lit": "holding"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "writeA",
+          "fields": {
+            "token": {
+              "var": "aToken"
+            }
+          }
+        },
+        {
+          "set": "aState",
+          "to": {
+            "lit": "done"
+          }
+        }
+      ]
+    },
+    {
+      "id": "acquireB",
+      "label": "Take the lease",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 2 may take the lease at any time after the current lease has expired, and then sends its write in the same way.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "ownerB",
+      "trigger": {
+        "on": "env"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "bState"
+              },
+              {
+                "lit": "idle"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "var": "leaseUntil"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "lastToken",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "lastToken"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "set": "bToken",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "lastToken"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "set": "leaseUntil",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "param": "leaseTicks"
+              }
+            ]
+          }
+        },
+        {
+          "set": "bState",
+          "to": {
+            "lit": "holding"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendB",
+      "label": "Send the write",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Client 2 may take the lease at any time after the current lease has expired, and then sends its write in the same way.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "ownerB",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "bState"
+          },
+          {
+            "lit": "holding"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "writeB",
+          "fields": {
+            "token": {
+              "var": "bToken"
+            }
+          }
+        },
+        {
+          "set": "bState",
+          "to": {
+            "lit": "done"
+          }
+        }
+      ]
+    },
+    {
+      "id": "acceptA",
+      "label": "Apply Client 1's write",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The storage service applies every write it receives.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The storage service remembers the highest token it has accepted and rejects any write with a lower token.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "storage",
+      "trigger": {
+        "on": "receive",
+        "message": "writeA"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "field": "token"
+          },
+          {
+            "var": "highest"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "highest",
+          "to": {
+            "op": "max",
+            "args": [
+              {
+                "var": "highest"
+              },
+              {
+                "field": "token"
+              }
+            ]
+          }
+        },
+        {
+          "set": "staleWrite",
+          "to": {
+            "op": "or",
+            "args": [
+              {
+                "var": "staleWrite"
+              },
+              {
+                "op": "lt",
+                "args": [
+                  {
+                    "field": "token"
+                  },
+                  {
+                    "var": "highest"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "acceptB",
+      "label": "Apply Client 2's write",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The storage service applies every write it receives.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The storage service remembers the highest token it has accepted and rejects any write with a lower token.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "storage",
+      "trigger": {
+        "on": "receive",
+        "message": "writeB"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "field": "token"
+          },
+          {
+            "var": "highest"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "highest",
+          "to": {
+            "op": "max",
+            "args": [
+              {
+                "var": "highest"
+              },
+              {
+                "field": "token"
+              }
+            ]
+          }
+        },
+        {
+          "set": "staleWrite",
+          "to": {
+            "op": "or",
+            "args": [
+              {
+                "var": "staleWrite"
+              },
+              {
+                "op": "lt",
+                "args": [
+                  {
+                    "field": "token"
+                  },
+                  {
+                    "var": "highest"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "rejectA",
+      "label": "Reject Client 1's write",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The storage service remembers the highest token it has accepted and rejects any write with a lower token.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "storage",
+      "trigger": {
+        "on": "receive",
+        "message": "writeA"
+      },
+      "guard": {
+        "op": "lt",
+        "args": [
+          {
+            "field": "token"
+          },
+          {
+            "var": "highest"
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "rejectB",
+      "label": "Reject Client 2's write",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The storage service remembers the highest token it has accepted and rejects any write with a lower token.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "storage",
+      "trigger": {
+        "on": "receive",
+        "message": "writeB"
+      },
+      "guard": {
+        "op": "lt",
+        "args": [
+          {
+            "field": "token"
+          },
+          {
+            "var": "highest"
+          }
+        ]
+      },
+      "effects": []
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 1,
+    "lose": [],
+    "duplicate": [],
+    "crash": [],
+    "pause": [
+      {
+        "actor": "ownerA",
+        "maxTicks": 3
+      }
+    ]
+  },
+  "requirements": [
+    {
+      "id": "noStaleWrite",
+      "label": "No write accepted with a lower token",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "No write is accepted with a token lower than one already accepted.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "not",
+        "args": [
+          {
+            "var": "staleWrite"
+          }
+        ]
+      }
+    },
+    {
+      "id": "written",
+      "label": "A write is accepted by the deadline",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At least one write must be accepted by tick 6.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "highest"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "by": 6
+    }
+  ]
+}

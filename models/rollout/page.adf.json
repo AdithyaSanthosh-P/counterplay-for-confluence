@@ -1,0 +1,78 @@
+{
+  "type": "doc",
+  "version": 1,
+  "content": [
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 1
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Renaming a column during a rolling deploy"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "We are moving each customer's name from the old name column to a new full-name column. During the rollout, version 1 and version 2 servers run at the same time."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "When a customer changes their name, a version 2 server saves it in the new column. A version 1 server saves the whole row whenever it changes any other field of the customer. A database trigger copies the old column into the new column on every save, so that version 2 sees names saved by version 1."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 2
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Requirements"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Once a changed name is saved, no other save may undo it."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 2
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Proposed fix"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Until the old column is dropped, version 2 saves a changed name in both columns."
+        }
+      ]
+    }
+  ]
+}

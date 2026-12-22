@@ -1,0 +1,270 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "From assignment through tick 5 the live stream must retain its reservation without interruption.",
+  "reason": "Pause the preview worker at tick 1 before its callback. It resumes at tick 2 and sends the release. Deliver the release at tick 3 after the service has assigned the live stream. The encoder ID still matches, so the service clears the stream’s reservation during its booking.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-12",
+    "title": "Releasing a reserved video encoder",
+    "horizon": 5,
+    "params": [],
+    "actors": [
+      {
+        "id": "worker",
+        "label": "Preview worker",
+        "status": "confirmed"
+      },
+      {
+        "id": "reservations",
+        "label": "Reservations service",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "sent",
+        "label": "Early release sent",
+        "status": "confirmed",
+        "scope": "worker",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "booking",
+        "label": "Encoder reservation",
+        "status": "confirmed",
+        "scope": "reservations",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "preview",
+            "stream",
+            "free"
+          ]
+        },
+        "init": "preview",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "assigned",
+        "label": "Stream assignment made",
+        "status": "confirmed",
+        "scope": "reservations",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "release",
+        "label": "Release by encoder ID",
+        "status": "confirmed",
+        "from": "worker",
+        "to": "reservations",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      }
+    ],
+    "timers": [],
+    "transitions": [
+      {
+        "id": "finish",
+        "label": "Finish preview and release encoder",
+        "status": "confirmed",
+        "actor": "worker",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "sent"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "sent",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "release"
+          }
+        ]
+      },
+      {
+        "id": "assign",
+        "label": "Assign stream booking",
+        "status": "confirmed",
+        "actor": "reservations",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 3
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "assigned"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "assigned",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "set": "booking",
+            "to": {
+              "lit": "stream"
+            }
+          }
+        ]
+      },
+      {
+        "id": "clear",
+        "label": "Clear existing reservation",
+        "status": "confirmed",
+        "actor": "reservations",
+        "trigger": {
+          "on": "receive",
+          "message": "release"
+        },
+        "guard": {
+          "op": "ne",
+          "args": [
+            {
+              "var": "booking"
+            },
+            {
+              "lit": "free"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "booking",
+            "to": {
+              "lit": "free"
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 1,
+      "lose": [],
+      "duplicate": [],
+      "crash": [],
+      "pause": [
+        {
+          "actor": "worker",
+          "maxTicks": 2
+        }
+      ]
+    },
+    "requirements": [
+      {
+        "id": "previewEnded",
+        "label": "The preview booking must have ended by the end of tick 3.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 3,
+        "predicate": {
+          "op": "ne",
+          "args": [
+            {
+              "var": "booking"
+            },
+            {
+              "lit": "preview"
+            }
+          ]
+        }
+      },
+      {
+        "id": "streamBooking",
+        "label": "From assignment through tick 5 the live stream must retain its reservation without interruption.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "or",
+          "args": [
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "assigned"
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "booking"
+                },
+                {
+                  "lit": "stream"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

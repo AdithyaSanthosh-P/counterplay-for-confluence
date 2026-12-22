@@ -1,0 +1,59 @@
+{
+  "engine": "counterplay-engine/0.1.0",
+  "models": {
+    "cache-v0": {
+      "role": "failing",
+      "check": {
+        "verdict": "VIOLATED",
+        "states": 24,
+        "requirements": [
+          {
+            "id": "agree",
+            "status": "VIOLATED",
+            "traceLength": 6
+          }
+        ]
+      }
+    },
+    "cache-v1": {
+      "role": "fixed",
+      "check": {
+        "verdict": "HOLDS",
+        "states": 24,
+        "requirements": [
+          {
+            "id": "agree",
+            "status": "HOLDS"
+          }
+        ]
+      },
+      "attack": {
+        "verdict": "BROKEN",
+        "smallest": "pause:writer",
+        "smallestLength": 6,
+        "attacks": [
+          {
+            "id": "crash:reader",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:writer",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:reader",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:writer",
+            "verdict": "VIOLATED"
+          },
+          {
+            "id": "budget=1",
+            "verdict": "HOLDS"
+          }
+        ]
+      }
+    }
+  }
+}

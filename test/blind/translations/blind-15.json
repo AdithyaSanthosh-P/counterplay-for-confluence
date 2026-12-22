@@ -1,0 +1,1037 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-15",
+  "title": "Dispatching preview jobs during a format rollout",
+  "horizon": 4,
+  "params": [],
+  "actors": [
+    {
+      "id": "publisher",
+      "label": "Publisher",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The publisher starts on the classic build.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 1 the deployment either upgrades this publisher or leaves it on classic for the rest of the run.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "dispatcher",
+      "label": "Dispatcher",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dispatcher stores the tag on arrival.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The dispatcher remembers its own events and their times but cannot inspect the bundle or the publisher’s build.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "classicPool",
+      "label": "Classic renderer pool",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Each renderer pool supports just its own format.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "packedPool",
+      "label": "Packed renderer pool",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Each renderer pool supports just its own format.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "build",
+      "label": "Publisher's build",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The publisher starts on the classic build.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 1 the deployment either upgrades this publisher or leaves it on classic for the rest of the run.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "publisher",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "classic",
+          "packed"
+        ]
+      },
+      "init": "classic",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "published",
+      "label": "Bundle written and job sent",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "In that same tick, as part of applying the deployment outcome, the publisher writes an immutable bundle using the resulting build.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It sends a job reference on the work queue and a format tag on the metadata stream.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "publisher",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "bundleFormat",
+      "label": "Format of the stored bundle",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "In that same tick, as part of applying the deployment outcome, the publisher writes an immutable bundle using the resulting build.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On receipt the selected pool reads the stored bundle directly and renders it immediately if compatible.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The dispatcher remembers its own events and their times but cannot inspect the bundle or the publisher’s build.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "publisher",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "classic",
+          "packed"
+        ]
+      },
+      "init": "classic",
+      "readers": [
+        "classicPool",
+        "packedPool"
+      ],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "storedTag",
+      "label": "Stored format tag",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dispatcher stores the tag on arrival.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "dispatcher",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "classic",
+          "packed"
+        ]
+      },
+      "init": "none",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "routed",
+      "label": "Pool the job was routed to",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receiving the reference it must immediately send it to one pool.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A later tag cannot change a dispatch.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "dispatcher",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "classic",
+          "packed"
+        ]
+      },
+      "init": "none",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "classicResult",
+      "label": "Classic pool outcome",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receipt the selected pool reads the stored bundle directly and renders it immediately if compatible.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It rejects any other format.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "No job has run initially.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "classicPool",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "rendered",
+          "rejected"
+        ]
+      },
+      "init": "none",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "packedResult",
+      "label": "Packed pool outcome",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receipt the selected pool reads the stored bundle directly and renders it immediately if compatible.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It rejects any other format.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "No job has run initially.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "packedPool",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "rendered",
+          "rejected"
+        ]
+      },
+      "init": "none",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "jobRef",
+      "label": "Job reference",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It sends a job reference on the work queue and a format tag on the metadata stream.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The reference takes 0 or 1 tick and the tag takes 0 to 2 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Delivery order is unrestricted, including within a tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The reference is opaque.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There is no retry, fallback, timer, message loss, duplication, crash or pause.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "publisher",
+      "to": "dispatcher",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "formatTag",
+      "label": "Format tag",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It sends a job reference on the work queue and a format tag on the metadata stream.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The reference takes 0 or 1 tick and the tag takes 0 to 2 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Delivery order is unrestricted, including within a tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There is no retry, fallback, timer, message loss, duplication, crash or pause.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "publisher",
+      "to": "dispatcher",
+      "fields": [
+        {
+          "name": "format",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "none",
+              "classic",
+              "packed"
+            ]
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 2
+      }
+    },
+    {
+      "id": "toClassic",
+      "label": "Job routed to the classic pool",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Routing to either pool takes 0 or 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There is no retry, fallback, timer, message loss, duplication, crash or pause.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "dispatcher",
+      "to": "classicPool",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "toPacked",
+      "label": "Job routed to the packed pool",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Routing to either pool takes 0 or 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There is no retry, fallback, timer, message loss, duplication, crash or pause.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "dispatcher",
+      "to": "packedPool",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "upgrade",
+      "label": "Upgraded: write a packed bundle, send reference and tag",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 the deployment either upgrades this publisher or leaves it on classic for the rest of the run.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In that same tick, as part of applying the deployment outcome, the publisher writes an immutable bundle using the resulting build.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It sends a job reference on the work queue and a format tag on the metadata stream.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "publisher",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "published"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "build",
+          "to": {
+            "lit": "packed"
+          }
+        },
+        {
+          "set": "bundleFormat",
+          "to": {
+            "lit": "packed"
+          }
+        },
+        {
+          "set": "published",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "send": "jobRef"
+        },
+        {
+          "send": "formatTag",
+          "fields": {
+            "format": {
+              "lit": "packed"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "stayClassic",
+      "label": "Left on classic: write a classic bundle, send reference and tag",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 the deployment either upgrades this publisher or leaves it on classic for the rest of the run.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In that same tick, as part of applying the deployment outcome, the publisher writes an immutable bundle using the resulting build.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It sends a job reference on the work queue and a format tag on the metadata stream.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "publisher",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "published"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "build",
+          "to": {
+            "lit": "classic"
+          }
+        },
+        {
+          "set": "bundleFormat",
+          "to": {
+            "lit": "classic"
+          }
+        },
+        {
+          "set": "published",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "send": "jobRef"
+        },
+        {
+          "send": "formatTag",
+          "fields": {
+            "format": {
+              "lit": "classic"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "storeTag",
+      "label": "Store the tag",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dispatcher stores the tag on arrival.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A later tag cannot change a dispatch.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dispatcher",
+      "trigger": {
+        "on": "receive",
+        "message": "formatTag"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "storedTag",
+          "to": {
+            "field": "format"
+          }
+        }
+      ]
+    },
+    {
+      "id": "routeByTagClassic",
+      "label": "Tag says classic: route to the classic pool",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receiving the reference it must immediately send it to one pool.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "With the tag it uses the matching pool.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dispatcher",
+      "trigger": {
+        "on": "receive",
+        "message": "jobRef"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "storedTag"
+          },
+          {
+            "lit": "classic"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "toClassic"
+        },
+        {
+          "set": "routed",
+          "to": {
+            "lit": "classic"
+          }
+        }
+      ]
+    },
+    {
+      "id": "routeByTagPacked",
+      "label": "Tag says packed: route to the packed pool",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receiving the reference it must immediately send it to one pool.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "With the tag it uses the matching pool.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dispatcher",
+      "trigger": {
+        "on": "receive",
+        "message": "jobRef"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "storedTag"
+          },
+          {
+            "lit": "packed"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "toPacked"
+        },
+        {
+          "set": "routed",
+          "to": {
+            "lit": "packed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guessClassic",
+      "label": "No tag: route to the classic pool",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receiving the reference it must immediately send it to one pool.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Otherwise it has a routing choice between classic and packed.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dispatcher",
+      "trigger": {
+        "on": "receive",
+        "message": "jobRef"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "storedTag"
+          },
+          {
+            "lit": "none"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "toClassic"
+        },
+        {
+          "set": "routed",
+          "to": {
+            "lit": "classic"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guessPacked",
+      "label": "No tag: route to the packed pool",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receiving the reference it must immediately send it to one pool.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Otherwise it has a routing choice between classic and packed.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dispatcher",
+      "trigger": {
+        "on": "receive",
+        "message": "jobRef"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "storedTag"
+          },
+          {
+            "lit": "none"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "toPacked"
+        },
+        {
+          "set": "routed",
+          "to": {
+            "lit": "packed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "classicPoolRender",
+      "label": "Classic pool: render the bundle",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receipt the selected pool reads the stored bundle directly and renders it immediately if compatible.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "classicPool",
+      "trigger": {
+        "on": "receive",
+        "message": "toClassic"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "bundleFormat"
+          },
+          {
+            "lit": "classic"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "classicResult",
+          "to": {
+            "lit": "rendered"
+          }
+        }
+      ]
+    },
+    {
+      "id": "classicPoolReject",
+      "label": "Classic pool: reject the other format",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It rejects any other format.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "classicPool",
+      "trigger": {
+        "on": "receive",
+        "message": "toClassic"
+      },
+      "guard": {
+        "op": "ne",
+        "args": [
+          {
+            "var": "bundleFormat"
+          },
+          {
+            "lit": "classic"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "classicResult",
+          "to": {
+            "lit": "rejected"
+          }
+        }
+      ]
+    },
+    {
+      "id": "packedPoolRender",
+      "label": "Packed pool: render the bundle",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receipt the selected pool reads the stored bundle directly and renders it immediately if compatible.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "packedPool",
+      "trigger": {
+        "on": "receive",
+        "message": "toPacked"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "bundleFormat"
+          },
+          {
+            "lit": "packed"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "packedResult",
+          "to": {
+            "lit": "rendered"
+          }
+        }
+      ]
+    },
+    {
+      "id": "packedPoolReject",
+      "label": "Packed pool: reject the other format",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It rejects any other format.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "packedPool",
+      "trigger": {
+        "on": "receive",
+        "message": "toPacked"
+      },
+      "guard": {
+        "op": "ne",
+        "args": [
+          {
+            "var": "bundleFormat"
+          },
+          {
+            "lit": "packed"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "packedResult",
+          "to": {
+            "lit": "rejected"
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "routeWithoutTag",
+      "label": "No tag yet: classic or packed?",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Otherwise it has a routing choice between classic and packed.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dispatcher",
+      "options": [
+        "guessClassic",
+        "guessPacked"
+      ]
+    }
+  ],
+  "faults": {
+    "budget": 0,
+    "lose": [],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "noReject",
+      "label": "No renderer rejects the preview for a format mismatch",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A renderer must never reject the preview for a format mismatch.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The publishing fleet is moving from the classic bundle format to a packed format.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "classicResult"
+              },
+              {
+                "lit": "rejected"
+              }
+            ]
+          },
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "packedResult"
+              },
+              {
+                "lit": "rejected"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "routedBy2",
+      "label": "Job routed by the end of tick 2",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dispatcher must have routed the job by the end of tick 2.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "We’ll follow one preview through tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "ne",
+        "args": [
+          {
+            "var": "routed"
+          },
+          {
+            "lit": "none"
+          }
+        ]
+      },
+      "by": 2
+    }
+  ]
+}

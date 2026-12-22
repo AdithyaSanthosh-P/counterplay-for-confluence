@@ -1,0 +1,57 @@
+{
+  "engine": "counterplay-engine/0.1.0",
+  "models": {
+    "rollout-v0": {
+      "role": "failing",
+      "check": {
+        "verdict": "VIOLATED",
+        "states": 11,
+        "requirements": [
+          {
+            "id": "keepName",
+            "status": "VIOLATED",
+            "traceLength": 2
+          }
+        ]
+      }
+    },
+    "rollout-v1": {
+      "role": "fixed",
+      "check": {
+        "verdict": "HOLDS",
+        "states": 8,
+        "requirements": [
+          {
+            "id": "keepName",
+            "status": "HOLDS"
+          }
+        ]
+      },
+      "attack": {
+        "verdict": "SURVIVED",
+        "attacks": [
+          {
+            "id": "crash:appV1",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:appV2",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:appV1",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:appV2",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "budget=1",
+            "verdict": "HOLDS"
+          }
+        ]
+      }
+    }
+  }
+}

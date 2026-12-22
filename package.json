@@ -1,0 +1,40 @@
+{
+  "name": "counterplay-for-confluence",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Counterplay for Confluence: an executable design review (Codegeist 2026).",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "validate:fixtures": "vitest run test/contract",
+    "fixtures:build": "tsx scripts/build-fixtures.ts",
+    "models:build": "tsx scripts/build-models.ts",
+    "contract:example": "tsx scripts/contract-example.ts",
+    "models:expected": "tsx scripts/models-verify.ts --write",
+    "models:verify": "tsx scripts/models-verify.ts",
+    "ui:skeleton": "tsx scripts/skeleton-ui.ts",
+    "bench": "tsx test/engine/bench/run.ts",
+    "engine:fingerprint": "tsx test/engine/fingerprint/run.ts",
+    "translations:build": "tsx scripts/build-translations.ts",
+    "killtest:2": "tsx scripts/killtest-2.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "0.28.2",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0",
+    "yaml": "^2.9.1"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/events": "^2.1.7",
+    "@forge/kvs": "^2.1.4",
+    "@forge/resolver": "^2.0.2",
+    "ajv": "^8.20.0"
+  }
+}

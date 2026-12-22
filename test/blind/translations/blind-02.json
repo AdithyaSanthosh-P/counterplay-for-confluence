@@ -1,0 +1,835 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-02",
+  "title": "Fare updates at a station kiosk",
+  "horizon": 3,
+  "params": [],
+  "actors": [
+    {
+      "id": "service",
+      "label": "Timetable service",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The kiosk quotes a cached fare while the timetable service distributes the next tariff.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each side sees its own state and incoming messages only.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "kiosk",
+      "label": "Kiosk",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The kiosk quotes a cached fare while the timetable service distributes the next tariff.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each side sees its own state and incoming messages only.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Neither process pauses or crashes.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "serviceRev",
+      "label": "Service revision",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the service and the kiosk both have revision 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 1 it adopts revision 5 and sends two messages together, a change notice naming revision 5 and a refresh carrying the new fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "service",
+      "type": {
+        "kind": "int",
+        "min": 4,
+        "max": 5
+      },
+      "init": 4,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "serviceStep",
+      "label": "Messages sent so far",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The service sends the usual refresh carrying revision 4 at tick 0.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 1 it adopts revision 5 and sends two messages together, a change notice naming revision 5 and a refresh carrying the new fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There are no other refreshes or timers.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "service",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "minRev",
+      "label": "Minimum acceptable revision",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The kiosk’s minimum acceptable revision is also 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On the notice the kiosk raises its minimum to 5 and evicts any entry below that minimum.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "kiosk",
+      "type": {
+        "kind": "int",
+        "min": 4,
+        "max": 5
+      },
+      "init": 4,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "cached",
+      "label": "Cached fare revision",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the service and the kiosk both have revision 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On a refresh it installs the fare if the revision meets the minimum and is at least as recent as the cached entry, treating an empty slot as older than any fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only a cached fare is available for quotes.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "note": "0 means the slot is empty, older than any fare.",
+      "scope": "kiosk",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 5
+      },
+      "init": 4,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "noticed",
+      "label": "Change notice processed",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On the notice the kiosk raises its minimum to 5 and evicts any entry below that minimum.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Once the kiosk processes the change notice it must never offer revision 4 again.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "kiosk",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "oldRefresh",
+      "label": "Usual refresh (revision 4)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The service sends the usual refresh carrying revision 4 at tick 0.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The old refresh takes 0 to 3 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The channels impose no ordering, even on deliveries in the same tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At most one message of any kind can be duplicated.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Both copies keep the original deadline.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Nothing is lost.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "service",
+      "to": "kiosk",
+      "fields": [
+        {
+          "name": "rev",
+          "type": {
+            "kind": "int",
+            "min": 4,
+            "max": 5
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 3
+      }
+    },
+    {
+      "id": "changeNotice",
+      "label": "Change notice",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 it adopts revision 5 and sends two messages together, a change notice naming revision 5 and a refresh carrying the new fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each of the other two messages takes 0 to 2 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The channels impose no ordering, even on deliveries in the same tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At most one message of any kind can be duplicated.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Both copies keep the original deadline.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Nothing is lost.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "service",
+      "to": "kiosk",
+      "fields": [
+        {
+          "name": "rev",
+          "type": {
+            "kind": "int",
+            "min": 4,
+            "max": 5
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 2
+      }
+    },
+    {
+      "id": "newRefresh",
+      "label": "Refresh with the new fare",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 it adopts revision 5 and sends two messages together, a change notice naming revision 5 and a refresh carrying the new fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each of the other two messages takes 0 to 2 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The channels impose no ordering, even on deliveries in the same tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At most one message of any kind can be duplicated.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Both copies keep the original deadline.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Nothing is lost.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "service",
+      "to": "kiosk",
+      "fields": [
+        {
+          "name": "rev",
+          "type": {
+            "kind": "int",
+            "min": 4,
+            "max": 5
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 2
+      }
+    }
+  ],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "sendUsual",
+      "label": "Send the usual refresh",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The service sends the usual refresh carrying revision 4 at tick 0.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "service",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "serviceStep"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "oldRefresh",
+          "fields": {
+            "rev": {
+              "var": "serviceRev"
+            }
+          }
+        },
+        {
+          "set": "serviceStep",
+          "to": {
+            "lit": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "adopt5",
+      "label": "Adopt revision 5 and send the notice and the refresh",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 it adopts revision 5 and sends two messages together, a change notice naming revision 5 and a refresh carrying the new fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "service",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "serviceStep"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "serviceRev",
+          "to": {
+            "lit": 5
+          }
+        },
+        {
+          "set": "serviceStep",
+          "to": {
+            "lit": 2
+          }
+        },
+        {
+          "send": "changeNotice",
+          "fields": {
+            "rev": {
+              "lit": 5
+            }
+          }
+        },
+        {
+          "send": "newRefresh",
+          "fields": {
+            "rev": {
+              "lit": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "onNotice",
+      "label": "Raise the minimum and evict older entries",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On the notice the kiosk raises its minimum to 5 and evicts any entry below that minimum.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each handler is atomic.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "kiosk",
+      "trigger": {
+        "on": "receive",
+        "message": "changeNotice"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "minRev",
+          "to": {
+            "field": "rev"
+          }
+        },
+        {
+          "set": "cached",
+          "to": {
+            "op": "ite",
+            "args": [
+              {
+                "op": "lt",
+                "args": [
+                  {
+                    "var": "cached"
+                  },
+                  {
+                    "field": "rev"
+                  }
+                ]
+              },
+              {
+                "lit": 0
+              },
+              {
+                "var": "cached"
+              }
+            ]
+          }
+        },
+        {
+          "set": "noticed",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "installUsual",
+      "label": "Install the fare from the usual refresh",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a refresh it installs the fare if the revision meets the minimum and is at least as recent as the cached entry, treating an empty slot as older than any fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each handler is atomic.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "kiosk",
+      "trigger": {
+        "on": "receive",
+        "message": "oldRefresh"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ge",
+            "args": [
+              {
+                "field": "rev"
+              },
+              {
+                "var": "minRev"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "field": "rev"
+              },
+              {
+                "var": "cached"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "cached",
+          "to": {
+            "field": "rev"
+          }
+        }
+      ]
+    },
+    {
+      "id": "discardUsual",
+      "label": "Discard the usual refresh",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Otherwise it discards the refresh.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "kiosk",
+      "trigger": {
+        "on": "receive",
+        "message": "oldRefresh"
+      },
+      "guard": {
+        "op": "not",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "ge",
+                "args": [
+                  {
+                    "field": "rev"
+                  },
+                  {
+                    "var": "minRev"
+                  }
+                ]
+              },
+              {
+                "op": "ge",
+                "args": [
+                  {
+                    "field": "rev"
+                  },
+                  {
+                    "var": "cached"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "installNew",
+      "label": "Install the fare from the new refresh",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a refresh it installs the fare if the revision meets the minimum and is at least as recent as the cached entry, treating an empty slot as older than any fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each handler is atomic.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "kiosk",
+      "trigger": {
+        "on": "receive",
+        "message": "newRefresh"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ge",
+            "args": [
+              {
+                "field": "rev"
+              },
+              {
+                "var": "minRev"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "field": "rev"
+              },
+              {
+                "var": "cached"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "cached",
+          "to": {
+            "field": "rev"
+          }
+        }
+      ]
+    },
+    {
+      "id": "discardNew",
+      "label": "Discard the new refresh",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Otherwise it discards the refresh.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "kiosk",
+      "trigger": {
+        "on": "receive",
+        "message": "newRefresh"
+      },
+      "guard": {
+        "op": "not",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "ge",
+                "args": [
+                  {
+                    "field": "rev"
+                  },
+                  {
+                    "var": "minRev"
+                  }
+                ]
+              },
+              {
+                "op": "ge",
+                "args": [
+                  {
+                    "field": "rev"
+                  },
+                  {
+                    "var": "cached"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "effects": []
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 1,
+    "lose": [],
+    "duplicate": [
+      "oldRefresh",
+      "changeNotice",
+      "newRefresh"
+    ],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "never4",
+      "label": "Revision 4 never offered after the notice",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Once the kiosk processes the change notice it must never offer revision 4 again.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only a cached fare is available for quotes.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "noticed"
+              }
+            ]
+          },
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "cached"
+              },
+              {
+                "lit": 4
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "quote5",
+      "label": "Revision 5 in the cache at the end of tick 3",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the end of tick 3 the kiosk must be able to quote revision 5 from its cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The tariff change window ends at tick 3.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "cached"
+          },
+          {
+            "lit": 5
+          }
+        ]
+      },
+      "by": 3
+    }
+  ]
+}

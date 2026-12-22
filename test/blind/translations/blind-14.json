@@ -1,0 +1,900 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-14",
+  "title": "Filing account statements from an outbox",
+  "horizon": 4,
+  "params": [],
+  "actors": [
+    {
+      "id": "billing",
+      "label": "Billing",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 billing commits a monthly statement and its outbox row together.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Billing cannot crash and there are no pauses or other retries.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "worker",
+      "label": "Filing worker",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The worker has access to the outbox and the drawer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the worker can read or write the drawer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "billingStep",
+      "label": "Transactions committed",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 billing commits a monthly statement and its outbox row together.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 1 it commits an adjustment and a second row in the same way.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "billing",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "statementRow",
+      "label": "Outbox row: monthly statement",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The billing database starts with an empty outbox and an empty drawer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 0 billing commits a monthly statement and its outbox row together.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In this mode it immediately takes the oldest pending row, appends the named document to the drawer and removes that row in a single database transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A crash leaves both tables and messages in transit intact.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [
+        "worker"
+      ],
+      "writers": [
+        "billing",
+        "worker"
+      ],
+      "durable": true
+    },
+    {
+      "id": "adjustmentRow",
+      "label": "Outbox row: adjustment",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The billing database starts with an empty outbox and an empty drawer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 1 it commits an adjustment and a second row in the same way.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In this mode it immediately takes the oldest pending row, appends the named document to the drawer and removes that row in a single database transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A crash leaves both tables and messages in transit intact.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [
+        "worker"
+      ],
+      "writers": [
+        "billing",
+        "worker"
+      ],
+      "durable": true
+    },
+    {
+      "id": "drawer",
+      "label": "Statement drawer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "We’re adding a statement drawer to the account portal.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The billing database starts with an empty outbox and an empty drawer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the worker can read or write the drawer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In this mode it immediately takes the oldest pending row, appends the named document to the drawer and removes that row in a single database transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A crash leaves both tables and messages in transit intact.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "note": "Order of filing: S is the monthly statement, A the adjustment.",
+      "scope": "worker",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "empty",
+          "S",
+          "A",
+          "SA",
+          "AS",
+          "other"
+        ]
+      },
+      "init": "empty",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "mode",
+      "label": "Worker mode",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a wake-up the worker enters draining mode.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It starts idle.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The worker restarts in the same tick and resumes in draining mode regardless of its previous state.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "worker",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "idle",
+          "draining"
+        ]
+      },
+      "init": "idle",
+      "readers": [],
+      "writers": [],
+      "durable": false
+    },
+    {
+      "id": "scanDone",
+      "label": "Scan has run",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A clock-driven scan at tick 3 also puts it in draining mode, even if it is already working.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The scan runs once.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The scan schedule survives a restart.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "worker",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "wakeUp",
+      "label": "Wake-up",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Each transaction also sends a wake-up to the filing worker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A wake-up takes 0 to 2 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The two can arrive in either order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There can be at most one incident in total, either a lost wake-up or a worker crash.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "No messages are duplicated.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "billing",
+      "to": "worker",
+      "fields": [],
+      "maxDelay": {
+        "lit": 2
+      }
+    }
+  ],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "commitStatement",
+      "label": "Commit the statement and its row, send a wake-up",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 billing commits a monthly statement and its outbox row together.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each transaction also sends a wake-up to the filing worker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "billing",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "billingStep"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "statementRow",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "set": "billingStep",
+          "to": {
+            "lit": 1
+          }
+        },
+        {
+          "send": "wakeUp"
+        }
+      ]
+    },
+    {
+      "id": "commitAdjustment",
+      "label": "Commit the adjustment and its row, send a wake-up",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 it commits an adjustment and a second row in the same way.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each transaction also sends a wake-up to the filing worker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "billing",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "billingStep"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "adjustmentRow",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "set": "billingStep",
+          "to": {
+            "lit": 2
+          }
+        },
+        {
+          "send": "wakeUp"
+        }
+      ]
+    },
+    {
+      "id": "enterDraining",
+      "label": "Wake-up: enter draining mode",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a wake-up the worker enters draining mode.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "worker",
+      "trigger": {
+        "on": "receive",
+        "message": "wakeUp"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "mode",
+          "to": {
+            "lit": "draining"
+          }
+        }
+      ]
+    },
+    {
+      "id": "scanAt3",
+      "label": "Scan: enter draining mode",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A clock-driven scan at tick 3 also puts it in draining mode, even if it is already working.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The scan runs once.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The scan schedule survives a restart.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "worker",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "scanDone"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 3
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "mode",
+          "to": {
+            "lit": "draining"
+          }
+        },
+        {
+          "set": "scanDone",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "fileStatement",
+      "label": "File the statement and remove its row",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "In this mode it immediately takes the oldest pending row, appends the named document to the drawer and removes that row in a single database transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It repeats without delay until a check finds no rows, then goes idle.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "worker",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "mode"
+              },
+              {
+                "lit": "draining"
+              }
+            ]
+          },
+          {
+            "var": "statementRow"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "drawer",
+          "to": {
+            "op": "ite",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "drawer"
+                  },
+                  {
+                    "lit": "empty"
+                  }
+                ]
+              },
+              {
+                "lit": "S"
+              },
+              {
+                "op": "ite",
+                "args": [
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "drawer"
+                      },
+                      {
+                        "lit": "A"
+                      }
+                    ]
+                  },
+                  {
+                    "lit": "AS"
+                  },
+                  {
+                    "lit": "other"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "set": "statementRow",
+          "to": {
+            "lit": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "fileAdjustment",
+      "label": "File the adjustment and remove its row",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "In this mode it immediately takes the oldest pending row, appends the named document to the drawer and removes that row in a single database transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It repeats without delay until a check finds no rows, then goes idle.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "worker",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "mode"
+              },
+              {
+                "lit": "draining"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "statementRow"
+              }
+            ]
+          },
+          {
+            "var": "adjustmentRow"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "drawer",
+          "to": {
+            "op": "ite",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "drawer"
+                  },
+                  {
+                    "lit": "empty"
+                  }
+                ]
+              },
+              {
+                "lit": "A"
+              },
+              {
+                "op": "ite",
+                "args": [
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "drawer"
+                      },
+                      {
+                        "lit": "S"
+                      }
+                    ]
+                  },
+                  {
+                    "lit": "SA"
+                  },
+                  {
+                    "lit": "other"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "set": "adjustmentRow",
+          "to": {
+            "lit": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "goIdle",
+      "label": "No rows: go idle",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It repeats without delay until a check finds no rows, then goes idle.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "worker",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "mode"
+              },
+              {
+                "lit": "draining"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "statementRow"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "adjustmentRow"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "mode",
+          "to": {
+            "lit": "idle"
+          }
+        }
+      ]
+    },
+    {
+      "id": "restartDraining",
+      "label": "Restart in draining mode",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The worker restarts in the same tick and resumes in draining mode regardless of its previous state.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "worker",
+      "trigger": {
+        "on": "restart"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "mode",
+          "to": {
+            "lit": "draining"
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 1,
+    "lose": [
+      "wakeUp"
+    ],
+    "duplicate": [],
+    "crash": [
+      "worker"
+    ],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "drawerShape",
+      "label": "Drawer is empty, statement only, or statement then adjustment",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At all times the drawer must be empty, contain only the monthly statement, or contain exactly the statement followed by the adjustment.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "drawer"
+              },
+              {
+                "lit": "empty"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "drawer"
+              },
+              {
+                "lit": "S"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "drawer"
+              },
+              {
+                "lit": "SA"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "bothFiled",
+      "label": "Both documents filed by the end of tick 4",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Both documents must be filed by the end of tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "We’ll review the drawer through tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "drawer"
+              },
+              {
+                "lit": "SA"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "drawer"
+              },
+              {
+                "lit": "AS"
+              }
+            ]
+          }
+        ]
+      },
+      "by": 4
+    }
+  ]
+}

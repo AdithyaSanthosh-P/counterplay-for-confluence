@@ -1,0 +1,275 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "rollout-v0",
+  "title": "Renaming a column during a rolling deploy",
+  "horizon": 2,
+  "params": [],
+  "actors": [
+    {
+      "id": "appV1",
+      "label": "Version 1 server",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "During the rollout, version 1 and version 2 servers run at the same time.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A version 1 server saves the whole row whenever it changes any other field of the customer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "appV2",
+      "label": "Version 2 server",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "During the rollout, version 1 and version 2 servers run at the same time.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "When a customer changes their name, a version 2 server saves it in the new column.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "oldName",
+      "label": "Name, old column",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "We are moving each customer's name from the old name column to a new full-name column.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "original",
+          "changed"
+        ]
+      },
+      "init": "original",
+      "readers": [
+        "appV1"
+      ],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "newName",
+      "label": "Name, new column",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "We are moving each customer's name from the old name column to a new full-name column.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A database trigger copies the old column into the new column on every save, so that version 2 sees names saved by version 1.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "original",
+          "changed"
+        ]
+      },
+      "init": "original",
+      "readers": [],
+      "writers": [
+        "appV1",
+        "appV2"
+      ],
+      "durable": true
+    },
+    {
+      "id": "rowSaved",
+      "label": "Version 1 saved the row",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A version 1 server saves the whole row whenever it changes any other field of the customer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "appV1",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "nameSaved",
+      "label": "Version 2 saved the changed name",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "When a customer changes their name, a version 2 server saves it in the new column.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "appV2",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "saveName",
+      "label": "Save the changed name",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "When a customer changes their name, a version 2 server saves it in the new column.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "appV2",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "not",
+        "args": [
+          {
+            "var": "nameSaved"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "newName",
+          "to": {
+            "lit": "changed"
+          }
+        },
+        {
+          "set": "nameSaved",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "saveRow",
+      "label": "Save the row; the trigger copies the old column into the new one",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A version 1 server saves the whole row whenever it changes any other field of the customer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A database trigger copies the old column into the new column on every save, so that version 2 sees names saved by version 1.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "appV1",
+      "trigger": {
+        "on": "env"
+      },
+      "guard": {
+        "op": "not",
+        "args": [
+          {
+            "var": "rowSaved"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "newName",
+          "to": {
+            "var": "oldName"
+          }
+        },
+        {
+          "set": "rowSaved",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 0,
+    "lose": [],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "keepName",
+      "label": "A saved name change is never undone",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Once a changed name is saved, no other save may undo it.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "nameSaved"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "newName"
+              },
+              {
+                "lit": "changed"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "types": [
+      "vite/client",
+      "vitest/globals",
+      "@testing-library/jest-dom"
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@contract": [
+        "../../src/contract/index.ts"
+      ],
+      "@fixtures/*": [
+        "../../fixtures/*"
+      ],
+      "@engine": [
+        "../../src/engine/index.ts"
+      ],
+      "@engine/*": [
+        "../../src/engine/*"
+      ],
+      "@models/*": [
+        "../../models/*"
+      ],
+      "@shared/*": [
+        "../../src/shared/*"
+      ]
+    }
+  },
+  "include": [
+    "src",
+    "test",
+    "vite.config.ts"
+  ]
+}

@@ -1,0 +1,674 @@
+{
+  "model": "payment-retry-v0",
+  "result": {
+    "schema": "counterplay.result/1",
+    "engine": "counterplay-engine/0.1.0",
+    "modelHash": "a09a22fc56842c7edf43e3d512c32bd43b128c8a6bb3e4d7059b7ca2cc6e3ea8",
+    "provisional": false,
+    "diagnostics": [],
+    "stats": {
+      "states": 76,
+      "steps": 81,
+      "informationSets": 1,
+      "longestTrace": 11,
+      "ms": 0
+    },
+    "limits": {
+      "maxStates": 40000,
+      "maxInformationSets": 10000,
+      "maxMs": 5000
+    },
+    "op": "solve",
+    "verdict": "NO_STRATEGY",
+    "actor": "client",
+    "proof": {
+      "kind": "dilemma",
+      "decision": "onTimeout",
+      "observation": [
+        {
+          "at": 0,
+          "via": "act",
+          "transition": "start",
+          "before": {
+            "phase": "idle",
+            "attempts": 0
+          },
+          "after": {
+            "phase": "waiting",
+            "attempts": 1
+          }
+        }
+      ],
+      "trigger": {
+        "via": "timeout",
+        "timer": "payTimer",
+        "at": 3
+      },
+      "before": {
+        "phase": "waiting",
+        "attempts": 1
+      },
+      "options": [
+        {
+          "option": "retry",
+          "history": {
+            "steps": [
+              {
+                "i": 0,
+                "at": 0,
+                "kind": "act",
+                "actor": "client",
+                "transition": "start",
+                "set": [
+                  {
+                    "var": "phase",
+                    "from": "idle",
+                    "to": "waiting"
+                  },
+                  {
+                    "var": "attempts",
+                    "from": 0,
+                    "to": 1
+                  }
+                ],
+                "sent": [
+                  {
+                    "type": "pay",
+                    "fields": {}
+                  }
+                ],
+                "cards": [
+                  "start",
+                  "phase",
+                  "attempts",
+                  "pay",
+                  "payTimer"
+                ],
+                "text": "Checkout service: Send the payment request"
+              },
+              {
+                "i": 1,
+                "at": 0,
+                "kind": "deliver",
+                "actor": "provider",
+                "transition": "charge",
+                "message": {
+                  "type": "pay",
+                  "fields": {},
+                  "sentAt": 0
+                },
+                "set": [
+                  {
+                    "var": "charges",
+                    "from": 0,
+                    "to": 1
+                  }
+                ],
+                "sent": [
+                  {
+                    "type": "ok",
+                    "fields": {}
+                  }
+                ],
+                "cards": [
+                  "charge",
+                  "pay",
+                  "charges",
+                  "ok"
+                ],
+                "text": "Payment provider: receives Payment request → Charge the card"
+              },
+              {
+                "i": 2,
+                "at": 0,
+                "kind": "lose",
+                "message": {
+                  "type": "ok",
+                  "fields": {},
+                  "sentAt": 0
+                },
+                "set": [],
+                "sent": [],
+                "cards": [
+                  "ok"
+                ],
+                "text": "Confirmation is lost"
+              },
+              {
+                "i": 3,
+                "at": 0,
+                "kind": "tick",
+                "set": [],
+                "sent": [],
+                "cards": [],
+                "text": "Clock: 0 → 1"
+              },
+              {
+                "i": 4,
+                "at": 1,
+                "kind": "tick",
+                "set": [],
+                "sent": [],
+                "cards": [],
+                "text": "Clock: 1 → 2"
+              },
+              {
+                "i": 5,
+                "at": 2,
+                "kind": "tick",
+                "set": [],
+                "sent": [],
+                "cards": [],
+                "text": "Clock: 2 → 3"
+              }
+            ],
+            "final": {
+              "now": 3,
+              "vals": {
+                "phase": "waiting",
+                "attempts": 1,
+                "charges": 1
+              },
+              "timers": {
+                "payTimer": 3
+              },
+              "inflight": [],
+              "paused": {
+                "client": null,
+                "provider": null
+              },
+              "recovering": {
+                "client": false,
+                "provider": false
+              },
+              "faultsUsed": 1
+            }
+          },
+          "outcome": {
+            "kind": "violation",
+            "trace": {
+              "requirement": "oneCharge",
+              "steps": [
+                {
+                  "i": 0,
+                  "at": 0,
+                  "kind": "act",
+                  "actor": "client",
+                  "transition": "start",
+                  "set": [
+                    {
+                      "var": "phase",
+                      "from": "idle",
+                      "to": "waiting"
+                    },
+                    {
+                      "var": "attempts",
+                      "from": 0,
+                      "to": 1
+                    }
+                  ],
+                  "sent": [
+                    {
+                      "type": "pay",
+                      "fields": {}
+                    }
+                  ],
+                  "cards": [
+                    "start",
+                    "phase",
+                    "attempts",
+                    "pay",
+                    "payTimer"
+                  ],
+                  "text": "Checkout service: Send the payment request"
+                },
+                {
+                  "i": 1,
+                  "at": 0,
+                  "kind": "deliver",
+                  "actor": "provider",
+                  "transition": "charge",
+                  "message": {
+                    "type": "pay",
+                    "fields": {},
+                    "sentAt": 0
+                  },
+                  "set": [
+                    {
+                      "var": "charges",
+                      "from": 0,
+                      "to": 1
+                    }
+                  ],
+                  "sent": [
+                    {
+                      "type": "ok",
+                      "fields": {}
+                    }
+                  ],
+                  "cards": [
+                    "charge",
+                    "pay",
+                    "charges",
+                    "ok"
+                  ],
+                  "text": "Payment provider: receives Payment request → Charge the card"
+                },
+                {
+                  "i": 2,
+                  "at": 0,
+                  "kind": "lose",
+                  "message": {
+                    "type": "ok",
+                    "fields": {},
+                    "sentAt": 0
+                  },
+                  "set": [],
+                  "sent": [],
+                  "cards": [
+                    "ok"
+                  ],
+                  "text": "Confirmation is lost"
+                },
+                {
+                  "i": 3,
+                  "at": 0,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 0 → 1"
+                },
+                {
+                  "i": 4,
+                  "at": 1,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 1 → 2"
+                },
+                {
+                  "i": 5,
+                  "at": 2,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 2 → 3"
+                },
+                {
+                  "i": 6,
+                  "at": 3,
+                  "kind": "timeout",
+                  "actor": "client",
+                  "transition": "retry",
+                  "decision": "onTimeout",
+                  "timer": "payTimer",
+                  "set": [
+                    {
+                      "var": "attempts",
+                      "from": 1,
+                      "to": 2
+                    }
+                  ],
+                  "sent": [
+                    {
+                      "type": "pay",
+                      "fields": {}
+                    }
+                  ],
+                  "cards": [
+                    "retry",
+                    "onTimeout",
+                    "payTimer",
+                    "attempts",
+                    "pay"
+                  ],
+                  "text": "Checkout service: Payment timer fires → Retry"
+                },
+                {
+                  "i": 7,
+                  "at": 3,
+                  "kind": "deliver",
+                  "actor": "provider",
+                  "transition": "charge",
+                  "message": {
+                    "type": "pay",
+                    "fields": {},
+                    "sentAt": 3
+                  },
+                  "set": [
+                    {
+                      "var": "charges",
+                      "from": 1,
+                      "to": 2
+                    }
+                  ],
+                  "sent": [
+                    {
+                      "type": "ok",
+                      "fields": {}
+                    }
+                  ],
+                  "cards": [
+                    "charge",
+                    "pay",
+                    "charges",
+                    "ok"
+                  ],
+                  "text": "Payment provider: receives Payment request → Charge the card"
+                }
+              ],
+              "final": {
+                "now": 3,
+                "vals": {
+                  "phase": "waiting",
+                  "attempts": 2,
+                  "charges": 2
+                },
+                "timers": {
+                  "payTimer": 6
+                },
+                "inflight": [
+                  {
+                    "type": "ok",
+                    "fields": {},
+                    "sentAt": 3
+                  }
+                ],
+                "paused": {
+                  "client": null,
+                  "provider": null
+                },
+                "recovering": {
+                  "client": false,
+                  "provider": false
+                },
+                "faultsUsed": 1
+              }
+            }
+          }
+        },
+        {
+          "option": "stop",
+          "history": {
+            "steps": [
+              {
+                "i": 0,
+                "at": 0,
+                "kind": "act",
+                "actor": "client",
+                "transition": "start",
+                "set": [
+                  {
+                    "var": "phase",
+                    "from": "idle",
+                    "to": "waiting"
+                  },
+                  {
+                    "var": "attempts",
+                    "from": 0,
+                    "to": 1
+                  }
+                ],
+                "sent": [
+                  {
+                    "type": "pay",
+                    "fields": {}
+                  }
+                ],
+                "cards": [
+                  "start",
+                  "phase",
+                  "attempts",
+                  "pay",
+                  "payTimer"
+                ],
+                "text": "Checkout service: Send the payment request"
+              },
+              {
+                "i": 1,
+                "at": 0,
+                "kind": "lose",
+                "message": {
+                  "type": "pay",
+                  "fields": {},
+                  "sentAt": 0
+                },
+                "set": [],
+                "sent": [],
+                "cards": [
+                  "pay"
+                ],
+                "text": "Payment request is lost"
+              },
+              {
+                "i": 2,
+                "at": 0,
+                "kind": "tick",
+                "set": [],
+                "sent": [],
+                "cards": [],
+                "text": "Clock: 0 → 1"
+              },
+              {
+                "i": 3,
+                "at": 1,
+                "kind": "tick",
+                "set": [],
+                "sent": [],
+                "cards": [],
+                "text": "Clock: 1 → 2"
+              },
+              {
+                "i": 4,
+                "at": 2,
+                "kind": "tick",
+                "set": [],
+                "sent": [],
+                "cards": [],
+                "text": "Clock: 2 → 3"
+              }
+            ],
+            "final": {
+              "now": 3,
+              "vals": {
+                "phase": "waiting",
+                "attempts": 1,
+                "charges": 0
+              },
+              "timers": {
+                "payTimer": 3
+              },
+              "inflight": [],
+              "paused": {
+                "client": null,
+                "provider": null
+              },
+              "recovering": {
+                "client": false,
+                "provider": false
+              },
+              "faultsUsed": 1
+            }
+          },
+          "outcome": {
+            "kind": "violation",
+            "trace": {
+              "requirement": "paid",
+              "steps": [
+                {
+                  "i": 0,
+                  "at": 0,
+                  "kind": "act",
+                  "actor": "client",
+                  "transition": "start",
+                  "set": [
+                    {
+                      "var": "phase",
+                      "from": "idle",
+                      "to": "waiting"
+                    },
+                    {
+                      "var": "attempts",
+                      "from": 0,
+                      "to": 1
+                    }
+                  ],
+                  "sent": [
+                    {
+                      "type": "pay",
+                      "fields": {}
+                    }
+                  ],
+                  "cards": [
+                    "start",
+                    "phase",
+                    "attempts",
+                    "pay",
+                    "payTimer"
+                  ],
+                  "text": "Checkout service: Send the payment request"
+                },
+                {
+                  "i": 1,
+                  "at": 0,
+                  "kind": "lose",
+                  "message": {
+                    "type": "pay",
+                    "fields": {},
+                    "sentAt": 0
+                  },
+                  "set": [],
+                  "sent": [],
+                  "cards": [
+                    "pay"
+                  ],
+                  "text": "Payment request is lost"
+                },
+                {
+                  "i": 2,
+                  "at": 0,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 0 → 1"
+                },
+                {
+                  "i": 3,
+                  "at": 1,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 1 → 2"
+                },
+                {
+                  "i": 4,
+                  "at": 2,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 2 → 3"
+                },
+                {
+                  "i": 5,
+                  "at": 3,
+                  "kind": "timeout",
+                  "actor": "client",
+                  "transition": "stop",
+                  "decision": "onTimeout",
+                  "timer": "payTimer",
+                  "set": [
+                    {
+                      "var": "phase",
+                      "from": "waiting",
+                      "to": "stopped"
+                    }
+                  ],
+                  "sent": [],
+                  "cards": [
+                    "stop",
+                    "onTimeout",
+                    "payTimer",
+                    "phase"
+                  ],
+                  "text": "Checkout service: Payment timer fires → Stop"
+                },
+                {
+                  "i": 6,
+                  "at": 3,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 3 → 4"
+                },
+                {
+                  "i": 7,
+                  "at": 4,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 4 → 5"
+                },
+                {
+                  "i": 8,
+                  "at": 5,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 5 → 6"
+                },
+                {
+                  "i": 9,
+                  "at": 6,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 6 → 7"
+                },
+                {
+                  "i": 10,
+                  "at": 7,
+                  "kind": "tick",
+                  "set": [],
+                  "sent": [],
+                  "cards": [],
+                  "text": "Clock: 7 → 8"
+                }
+              ],
+              "final": {
+                "now": 8,
+                "vals": {
+                  "phase": "stopped",
+                  "attempts": 1,
+                  "charges": 0
+                },
+                "timers": {
+                  "payTimer": null
+                },
+                "inflight": [],
+                "paused": {
+                  "client": null,
+                  "provider": null
+                },
+                "recovering": {
+                  "client": false,
+                  "provider": false
+                },
+                "faultsUsed": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

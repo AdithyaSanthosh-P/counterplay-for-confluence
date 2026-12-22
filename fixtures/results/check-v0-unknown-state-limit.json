@@ -1,0 +1,38 @@
+{
+  "model": "payment-retry-v0",
+  "result": {
+    "schema": "counterplay.result/1",
+    "engine": "counterplay-engine/0.1.0",
+    "modelHash": "a09a22fc56842c7edf43e3d512c32bd43b128c8a6bb3e4d7059b7ca2cc6e3ea8",
+    "provisional": false,
+    "diagnostics": [],
+    "stats": {
+      "states": 10,
+      "steps": 11,
+      "informationSets": 0,
+      "longestTrace": 0,
+      "ms": 0
+    },
+    "limits": {
+      "maxStates": 10,
+      "maxInformationSets": 10000,
+      "maxMs": 5000
+    },
+    "op": "check",
+    "verdict": "UNKNOWN",
+    "unknown": {
+      "code": "STATE_LIMIT",
+      "detail": "Stopped after 10 states without finding a violation. Raise the limit or run a deep check."
+    },
+    "requirements": [
+      {
+        "id": "oneCharge",
+        "status": "UNKNOWN"
+      },
+      {
+        "id": "paid",
+        "status": "UNKNOWN"
+      }
+    ]
+  }
+}

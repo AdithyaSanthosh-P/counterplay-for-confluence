@@ -1,0 +1,566 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "cache-v1",
+  "title": "Read-through cache with leases",
+  "horizon": 1,
+  "params": [],
+  "actors": [
+    {
+      "id": "reader",
+      "label": "Reading server",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a cache miss, the web server reads the value from the database and then stores what it read in the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "One server may be reading while another is changing the value, and nothing fails.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "writer",
+      "label": "Updating server",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "To change the value, a web server writes the new value to the database and then deletes the key from the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "One server may be reading while another is changing the value, and nothing fails.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "dbVersion",
+      "label": "Version in the database",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The cache starts empty, and the database holds version 1.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "To change the value, a web server writes the new value to the database and then deletes the key from the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "int",
+        "min": 1,
+        "max": 2
+      },
+      "init": 1,
+      "readers": [
+        "reader"
+      ],
+      "writers": [
+        "writer"
+      ],
+      "durable": true
+    },
+    {
+      "id": "cacheVersion",
+      "label": "Version in the cache",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The cache starts empty, and the database holds version 1.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On a cache miss, the web server reads the value from the database and then stores what it read in the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "note": "0 means the key is not in the cache.",
+      "scope": "shared",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [
+        "reader"
+      ],
+      "writers": [
+        "reader",
+        "writer"
+      ],
+      "durable": true
+    },
+    {
+      "id": "readPhase",
+      "label": "Reading step",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a cache miss, the web server reads the value from the database and then stores what it read in the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "reader",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "start",
+          "missed",
+          "loaded",
+          "done"
+        ]
+      },
+      "init": "start",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "readVersion",
+      "label": "Version read from the database",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a cache miss, the web server reads the value from the database and then stores what it read in the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "reader",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "writePhase",
+      "label": "Updating step",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "To change the value, a web server writes the new value to the database and then deletes the key from the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "writer",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "idle",
+          "committed",
+          "done"
+        ]
+      },
+      "init": "idle",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "leaseValid",
+      "label": "The reading server's lease is valid",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a miss, the cache hands the web server a lease, and deleting the key cancels any lease on it.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [
+        "reader"
+      ],
+      "writers": [
+        "reader",
+        "writer"
+      ],
+      "durable": true
+    }
+  ],
+  "messages": [],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "miss",
+      "label": "Find the key missing",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a cache miss, the web server reads the value from the database and then stores what it read in the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On a miss, the cache hands the web server a lease, and deleting the key cancels any lease on it.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "reader",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "readPhase"
+              },
+              {
+                "lit": "start"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "cacheVersion"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "readPhase",
+          "to": {
+            "lit": "missed"
+          }
+        },
+        {
+          "set": "leaseValid",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "readDb",
+      "label": "Read the database",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a cache miss, the web server reads the value from the database and then stores what it read in the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "reader",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "readPhase"
+          },
+          {
+            "lit": "missed"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "readVersion",
+          "to": {
+            "var": "dbVersion"
+          }
+        },
+        {
+          "set": "readPhase",
+          "to": {
+            "lit": "loaded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fill",
+      "label": "Store what it read in the cache",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a cache miss, the web server reads the value from the database and then stores what it read in the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The web server stores what it read only if its lease is still valid.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "reader",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "readPhase"
+              },
+              {
+                "lit": "loaded"
+              }
+            ]
+          },
+          {
+            "var": "leaseValid"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "cacheVersion",
+          "to": {
+            "var": "readVersion"
+          }
+        },
+        {
+          "set": "readPhase",
+          "to": {
+            "lit": "done"
+          }
+        },
+        {
+          "set": "leaseValid",
+          "to": {
+            "lit": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "commit",
+      "label": "Write version 2 to the database",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "To change the value, a web server writes the new value to the database and then deletes the key from the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "writer",
+      "trigger": {
+        "on": "env"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "writePhase"
+          },
+          {
+            "lit": "idle"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "dbVersion",
+          "to": {
+            "lit": 2
+          }
+        },
+        {
+          "set": "writePhase",
+          "to": {
+            "lit": "committed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "invalidate",
+      "label": "Delete the key from the cache",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "To change the value, a web server writes the new value to the database and then deletes the key from the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On a miss, the cache hands the web server a lease, and deleting the key cancels any lease on it.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "writer",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "writePhase"
+          },
+          {
+            "lit": "committed"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "cacheVersion",
+          "to": {
+            "lit": 0
+          }
+        },
+        {
+          "set": "writePhase",
+          "to": {
+            "lit": "done"
+          }
+        },
+        {
+          "set": "leaseValid",
+          "to": {
+            "lit": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "skipFill",
+      "label": "Skip storing: the lease was cancelled",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The web server stores what it read only if its lease is still valid.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "reader",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "readPhase"
+              },
+              {
+                "lit": "loaded"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "leaseValid"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "readPhase",
+          "to": {
+            "lit": "done"
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 0,
+    "lose": [],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "agree",
+      "label": "The cache agrees with the database",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "By tick 1, the cache must be empty or hold the same version as the database.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "cacheVersion"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "cacheVersion"
+              },
+              {
+                "var": "dbVersion"
+              }
+            ]
+          }
+        ]
+      },
+      "by": 1
+    }
+  ]
+}

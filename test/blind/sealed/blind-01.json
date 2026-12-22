@@ -1,0 +1,263 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "The episode must be searchable by the end of tick 2.",
+  "reason": "At tick 0 the transaction commits and the feeder deletes the row into memory. A crash before the send clears the only copy of the job. The restart finds an empty table, so no request reaches search by tick 2.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-01",
+    "title": "Indexing a podcast transcript",
+    "horizon": 2,
+    "params": [],
+    "actors": [
+      {
+        "id": "transcriber",
+        "label": "Transcription service",
+        "status": "confirmed"
+      },
+      {
+        "id": "feeder",
+        "label": "Index feeder",
+        "status": "confirmed"
+      },
+      {
+        "id": "search",
+        "label": "Search worker",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "committed",
+        "label": "Transcript committed",
+        "status": "confirmed",
+        "scope": "transcriber",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "pending",
+        "label": "Row in transcript outbox",
+        "status": "confirmed",
+        "scope": "shared",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [
+          "feeder"
+        ],
+        "writers": [
+          "transcriber",
+          "feeder"
+        ],
+        "durable": true
+      },
+      {
+        "id": "job",
+        "label": "Returned job in memory",
+        "status": "confirmed",
+        "scope": "feeder",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": false
+      },
+      {
+        "id": "builds",
+        "label": "Completed index builds",
+        "status": "confirmed",
+        "scope": "search",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 2
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "build",
+        "label": "Build request",
+        "status": "confirmed",
+        "from": "feeder",
+        "to": "search",
+        "fields": [],
+        "maxDelay": {
+          "lit": 2
+        }
+      }
+    ],
+    "timers": [],
+    "transitions": [
+      {
+        "id": "commit",
+        "label": "Save transcript and enqueue job",
+        "status": "confirmed",
+        "actor": "transcriber",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "not",
+          "args": [
+            {
+              "var": "committed"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "committed",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "set": "pending",
+            "to": {
+              "lit": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "take",
+        "label": "Return and delete outbox row",
+        "status": "confirmed",
+        "actor": "feeder",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "var": "pending"
+        },
+        "effects": [
+          {
+            "set": "pending",
+            "to": {
+              "lit": false
+            }
+          },
+          {
+            "set": "job",
+            "to": {
+              "lit": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "submit",
+        "label": "Send job to search",
+        "status": "confirmed",
+        "actor": "feeder",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "var": "job"
+        },
+        "effects": [
+          {
+            "send": "build"
+          },
+          {
+            "set": "job",
+            "to": {
+              "lit": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "index",
+        "label": "Build episode index",
+        "status": "confirmed",
+        "actor": "search",
+        "trigger": {
+          "on": "receive",
+          "message": "build"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "builds",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "builds"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 1,
+      "lose": [],
+      "duplicate": [],
+      "crash": [
+        "feeder"
+      ],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "singleBuild",
+        "label": "Search must build the episode index at most once.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "le",
+          "args": [
+            {
+              "var": "builds"
+            },
+            {
+              "lit": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "searchable",
+        "label": "The episode must be searchable by the end of tick 2.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 2,
+        "predicate": {
+          "op": "ge",
+          "args": [
+            {
+              "var": "builds"
+            },
+            {
+              "lit": 1
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

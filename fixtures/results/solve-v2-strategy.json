@@ -1,0 +1,193 @@
+{
+  "model": "payment-retry-v2",
+  "result": {
+    "schema": "counterplay.result/1",
+    "engine": "counterplay-engine/0.1.0",
+    "modelHash": "fc7e07ea04e0b2c71e634f2514eb1400e997f22fe44721fed0dd7073a8fb851c",
+    "provisional": false,
+    "diagnostics": [],
+    "stats": {
+      "states": 198,
+      "steps": 291,
+      "informationSets": 2,
+      "longestTrace": 0,
+      "ms": 0
+    },
+    "limits": {
+      "maxStates": 40000,
+      "maxInformationSets": 10000,
+      "maxMs": 5000
+    },
+    "op": "solve",
+    "verdict": "STRATEGY_EXISTS",
+    "actor": "client",
+    "strategy": [
+      {
+        "decision": "onTimeout",
+        "observation": [
+          {
+            "at": 0,
+            "via": "act",
+            "transition": "start",
+            "before": {
+              "phase": "idle",
+              "attempts": 0,
+              "charges": 0
+            },
+            "after": {
+              "phase": "waiting",
+              "attempts": 1,
+              "charges": 0
+            }
+          }
+        ],
+        "trigger": {
+          "via": "timeout",
+          "timer": "payTimer",
+          "at": 3
+        },
+        "before": {
+          "phase": "waiting",
+          "attempts": 1,
+          "charges": 0
+        },
+        "choose": "retry"
+      },
+      {
+        "decision": "onTimeout",
+        "observation": [
+          {
+            "at": 0,
+            "via": "act",
+            "transition": "start",
+            "before": {
+              "phase": "idle",
+              "attempts": 0,
+              "charges": 0
+            },
+            "after": {
+              "phase": "waiting",
+              "attempts": 1,
+              "charges": 0
+            }
+          }
+        ],
+        "trigger": {
+          "via": "timeout",
+          "timer": "payTimer",
+          "at": 3
+        },
+        "before": {
+          "phase": "waiting",
+          "attempts": 1,
+          "charges": 1
+        },
+        "choose": "stop"
+      }
+    ],
+    "policies": {
+      "onTimeout": [
+        {
+          "kind": "table",
+          "entries": [
+            {
+              "key": "8eee23409918f58bb9e141b55038dfaece866414b07789c8924e4612471021f7",
+              "choose": "retry"
+            },
+            {
+              "key": "2f74fe15205990db7eb018ef59f051e4d285c6aa08fc9a9390c6ec04e1185bcd",
+              "choose": "stop"
+            }
+          ]
+        },
+        {
+          "kind": "rules",
+          "rules": [
+            {
+              "when": {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "phase"
+                      },
+                      {
+                        "lit": "waiting"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "attempts"
+                      },
+                      {
+                        "lit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "charges"
+                      },
+                      {
+                        "lit": 0
+                      }
+                    ]
+                  }
+                ]
+              },
+              "choose": "retry"
+            },
+            {
+              "when": {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "phase"
+                      },
+                      {
+                        "lit": "waiting"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "attempts"
+                      },
+                      {
+                        "lit": 1
+                      }
+                    ]
+                  },
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "charges"
+                      },
+                      {
+                        "lit": 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              "choose": "stop"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,95 @@
+forge eligibility -e development --non-interactive (Forge CLI 16.1.0), 18 Dec 2026, main e6535ac deployed as development 3.11.0
+
+Checking eligibility...
+√ Checking eligibility...
+
+i The version of your app [3.11.0] that's deployed to [development] is eligible for the Runs on Atlassian program.
+
+--- the same with --verbose (the rules Forge checked) ---
+
+Checking eligibility...
+
+  ▶️  GraphQL https://api.atlassian.com/graphql
+Query: 
+    query forge_cli_getApplicationRoaEligibility($appId: ID!, $environmentKey: String!, $firstN: Int!, $majorVersion: 
+Int) {
+  app(id: $appId) {
+    environmentByKey(key: $environmentKey) {
+      type
+      versions(first: $firstN, majorVersion: $majorVersion) {
+        nodes {
+          version
+          isLatest
+          trustSignal(key: "RUNS_ON_ATLASSIAN") @optIn(to: ["AppEnvironmentVersionTrustSignal"]) {
+            key
+            result
+            rules {
+              name
+              value
+            }
+          }
+        }
+      }
+    }
+  }
+}
+    
+Variables: {
+  "appId": "ari:cloud:ecosystem::app/1de1f525-6b08-47c5-a905-c5bd63fbc44a",
+  "environmentKey": "default",
+  "firstN": 1
+}
+  ◀️  GraphQL
+Result: {
+  "app": {
+    "environmentByKey": {
+      "type": "DEVELOPMENT",
+      "versions": {
+        "nodes": [
+          {
+            "version": "3.11.0",
+            "isLatest": true,
+            "trustSignal": {
+              "key": "RUNS_ON_ATLASSIAN",
+              "result": true,
+              "rules": [
+                {
+                  "name": "HAS_REMOTES",
+                  "value": false
+                },
+                {
+                  "name": "HAS_CONNECT_MODULES",
+                  "value": false
+                },
+                {
+                  "name": "HAS_DEFINED_EGRESS",
+                  "value": false
+                },
+                {
+                  "name": "HAS_EXPOSED_CREDENTIALS",
+                  "value": false
+                },
+                {
+                  "name": "HAS_EGRESS_WEBTRIGGER_MODULE",
+                  "value": false
+                },
+                {
+                  "name": "HAS_PERSONAL_API_TOKEN_USAGE",
+                  "value": false
+                },
+                {
+                  "name": "HAS_ENABLED_CONFIGURABLE_EGRESS",
+                  "value": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+
+√ Checking eligibility...
+
+i The version of your app [3.11.0] that's deployed to [development] is eligible for the Runs on Atlassian program.

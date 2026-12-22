@@ -1,0 +1,863 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://counterplay.invalid/schema/model-1.json",
+  "title": "Counterplay model (counterplay.model/1)",
+  "description": "Structural schema for the card model of project/engine-contract.md. It checks shape, plus exactly the numeric bounds the contract states that JSON Schema can express. References, types, ownership and the remaining bounds (for example an int range wider than 16) are checked by validate().",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "title",
+    "horizon",
+    "params",
+    "actors",
+    "vars",
+    "messages",
+    "timers",
+    "transitions",
+    "decisions",
+    "faults",
+    "requirements"
+  ],
+  "properties": {
+    "schema": {
+      "const": "counterplay.model/1"
+    },
+    "id": {
+      "$ref": "#/$defs/modelId"
+    },
+    "title": {
+      "type": "string"
+    },
+    "horizon": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+    },
+    "params": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/param"
+      }
+    },
+    "actors": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/actor"
+      }
+    },
+    "vars": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "$ref": "#/$defs/var"
+      }
+    },
+    "messages": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/message"
+      }
+    },
+    "timers": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "$ref": "#/$defs/timer"
+      }
+    },
+    "transitions": {
+      "type": "array",
+      "maxItems": 40,
+      "items": {
+        "$ref": "#/$defs/transition"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/decision"
+      }
+    },
+    "faults": {
+      "$ref": "#/$defs/faults"
+    },
+    "requirements": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/requirement"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9_]*$"
+    },
+    "modelId": {
+      "type": "string"
+    },
+    "int": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/$defs/int"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "sourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "quote",
+        "occurrence",
+        "pageVersion"
+      ],
+      "properties": {
+        "quote": {
+          "type": "string"
+        },
+        "occurrence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pageVersion": {
+          "type": "integer"
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "confirmed"
+          ]
+        },
+        "source": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceRef"
+          }
+        }
+      }
+    },
+    "type": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "bool"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "min",
+            "max"
+          ],
+          "properties": {
+            "kind": {
+              "const": "int"
+            },
+            "min": {
+              "$ref": "#/$defs/int"
+            },
+            "max": {
+              "$ref": "#/$defs/int"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "values"
+          ],
+          "properties": {
+            "kind": {
+              "const": "enum"
+            },
+            "values": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "expr": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lit"
+          ],
+          "properties": {
+            "lit": {
+              "$ref": "#/$defs/value"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "var"
+          ],
+          "properties": {
+            "var": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "param"
+          ],
+          "properties": {
+            "param": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "field"
+          ],
+          "properties": {
+            "field": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "now"
+          ],
+          "properties": {
+            "now": {
+              "const": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "args"
+          ],
+          "properties": {
+            "op": {
+              "const": "not"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/expr"
+              },
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "args"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "and",
+                "or"
+              ]
+            },
+            "args": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "args"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "eq",
+                "ne",
+                "lt",
+                "le",
+                "gt",
+                "ge",
+                "add",
+                "sub",
+                "min",
+                "max"
+              ]
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "$ref": "#/$defs/expr"
+              },
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "args"
+          ],
+          "properties": {
+            "op": {
+              "const": "ite"
+            },
+            "args": {
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "$ref": "#/$defs/expr"
+              },
+              "maxItems": 3
+            }
+          }
+        }
+      ]
+    },
+    "param": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/card"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/int"
+        },
+        "domain": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/int"
+          }
+        }
+      }
+    },
+    "actor": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/card"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "var": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/card"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "scope",
+        "type",
+        "init",
+        "readers",
+        "writers",
+        "durable"
+      ],
+      "properties": {
+        "scope": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "$ref": "#/$defs/type"
+        },
+        "init": {
+          "$ref": "#/$defs/value"
+        },
+        "readers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "writers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "durable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "message": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/card"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "from",
+        "to",
+        "fields",
+        "maxDelay"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "$ref": "#/$defs/type"
+              }
+            }
+          }
+        },
+        "maxDelay": {
+          "$ref": "#/$defs/expr"
+        }
+      }
+    },
+    "timer": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/card"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "actor"
+      ],
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "on"
+          ],
+          "properties": {
+            "on": {
+              "enum": [
+                "internal",
+                "env",
+                "restart"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "on",
+            "message"
+          ],
+          "properties": {
+            "on": {
+              "const": "receive"
+            },
+            "message": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "on",
+            "timer"
+          ],
+          "properties": {
+            "on": {
+              "const": "timeout"
+            },
+            "timer": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      ]
+    },
+    "effect": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "set",
+            "to"
+          ],
+          "properties": {
+            "set": {
+              "$ref": "#/$defs/id"
+            },
+            "to": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "send"
+          ],
+          "properties": {
+            "send": {
+              "$ref": "#/$defs/id"
+            },
+            "fields": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/expr"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "startTimer",
+            "after"
+          ],
+          "properties": {
+            "startTimer": {
+              "$ref": "#/$defs/id"
+            },
+            "after": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cancelTimer"
+          ],
+          "properties": {
+            "cancelTimer": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        }
+      ]
+    },
+    "transition": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/card"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "actor",
+        "trigger",
+        "guard",
+        "effects"
+      ],
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/id"
+        },
+        "trigger": {
+          "$ref": "#/$defs/trigger"
+        },
+        "guard": {
+          "$ref": "#/$defs/expr"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          }
+        }
+      }
+    },
+    "policy": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "rules"
+          ],
+          "properties": {
+            "kind": {
+              "const": "rules"
+            },
+            "rules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "when",
+                  "choose"
+                ],
+                "properties": {
+                  "when": {
+                    "$ref": "#/$defs/expr"
+                  },
+                  "choose": {
+                    "$ref": "#/$defs/id"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "entries"
+          ],
+          "properties": {
+            "kind": {
+              "const": "table"
+            },
+            "entries": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "choose"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "choose": {
+                    "$ref": "#/$defs/id"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "decision": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/card"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "actor",
+        "options"
+      ],
+      "properties": {
+        "actor": {
+          "$ref": "#/$defs/id"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "policy": {
+          "$ref": "#/$defs/policy"
+        }
+      }
+    },
+    "faults": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "budget",
+        "lose",
+        "duplicate",
+        "crash",
+        "pause"
+      ],
+      "properties": {
+        "budget": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "lose": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "duplicate": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "crash": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "pause": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "actor",
+              "maxTicks"
+            ],
+            "properties": {
+              "actor": {
+                "$ref": "#/$defs/id"
+              },
+              "maxTicks": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              }
+            }
+          }
+        }
+      }
+    },
+    "requirement": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/card"
+        }
+      ],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": [
+        "kind",
+        "predicate"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "safety",
+            "completion"
+          ]
+        },
+        "predicate": {
+          "$ref": "#/$defs/expr"
+        },
+        "by": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

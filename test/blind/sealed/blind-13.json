@@ -1,0 +1,616 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "The guest opening the link at tick 4 must receive Found.",
+  "reason": "The preview at tick 0 caches Missing until tick 3. Lose the tick 1 purge after the directory creates the entry. The preview at tick 2 hits Missing and moves its expiry to tick 5. The guest therefore receives Missing at tick 4 even though the link was published three ticks earlier.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-13",
+    "title": "Negative lookups for invitation links",
+    "horizon": 5,
+    "params": [],
+    "actors": [
+      {
+        "id": "directory",
+        "label": "Invitation directory",
+        "status": "confirmed"
+      },
+      {
+        "id": "links",
+        "label": "Link service",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "published",
+        "label": "Permanent link published",
+        "status": "confirmed",
+        "scope": "directory",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [
+          "links"
+        ],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "entry",
+        "label": "Cached lookup",
+        "status": "confirmed",
+        "scope": "links",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "empty",
+            "missing",
+            "found"
+          ]
+        },
+        "init": "empty",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "previews",
+        "label": "Previews answered",
+        "status": "confirmed",
+        "scope": "links",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 2
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "positive",
+        "label": "A request returned Found",
+        "status": "confirmed",
+        "scope": "links",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "response",
+        "label": "Guest response",
+        "status": "confirmed",
+        "scope": "links",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "pending",
+            "missing",
+            "found"
+          ]
+        },
+        "init": "pending",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "purge",
+        "label": "Link purge",
+        "status": "confirmed",
+        "from": "directory",
+        "to": "links",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      }
+    ],
+    "timers": [
+      {
+        "id": "expiry",
+        "label": "Entry expiry",
+        "status": "confirmed",
+        "actor": "links"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "publish",
+        "label": "Create link and request eviction",
+        "status": "confirmed",
+        "actor": "directory",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "published"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "published",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "purge"
+          }
+        ]
+      },
+      {
+        "id": "invalidate",
+        "label": "Remove cached answer",
+        "status": "confirmed",
+        "actor": "links",
+        "trigger": {
+          "on": "receive",
+          "message": "purge"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "entry",
+            "to": {
+              "lit": "empty"
+            }
+          },
+          {
+            "cancelTimer": "expiry"
+          }
+        ]
+      },
+      {
+        "id": "drop",
+        "label": "Expire cached answer",
+        "status": "confirmed",
+        "actor": "links",
+        "trigger": {
+          "on": "timeout",
+          "timer": "expiry"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "entry",
+            "to": {
+              "lit": "empty"
+            }
+          }
+        ]
+      },
+      {
+        "id": "preview",
+        "label": "Answer scheduled preview",
+        "status": "confirmed",
+        "actor": "links",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "or",
+          "args": [
+            {
+              "op": "and",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "now": true
+                    },
+                    {
+                      "lit": 0
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "previews"
+                    },
+                    {
+                      "lit": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "op": "and",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "now": true
+                    },
+                    {
+                      "lit": 2
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "previews"
+                    },
+                    {
+                      "lit": 1
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "previews",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "previews"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "set": "entry",
+            "to": {
+              "op": "ite",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "entry"
+                    },
+                    {
+                      "lit": "empty"
+                    }
+                  ]
+                },
+                {
+                  "op": "ite",
+                  "args": [
+                    {
+                      "var": "published"
+                    },
+                    {
+                      "lit": "found"
+                    },
+                    {
+                      "lit": "missing"
+                    }
+                  ]
+                },
+                {
+                  "var": "entry"
+                }
+              ]
+            }
+          },
+          {
+            "set": "positive",
+            "to": {
+              "op": "or",
+              "args": [
+                {
+                  "var": "positive"
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "op": "ite",
+                      "args": [
+                        {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "var": "entry"
+                            },
+                            {
+                              "lit": "empty"
+                            }
+                          ]
+                        },
+                        {
+                          "op": "ite",
+                          "args": [
+                            {
+                              "var": "published"
+                            },
+                            {
+                              "lit": "found"
+                            },
+                            {
+                              "lit": "missing"
+                            }
+                          ]
+                        },
+                        {
+                          "var": "entry"
+                        }
+                      ]
+                    },
+                    {
+                      "lit": "found"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "startTimer": "expiry",
+            "after": {
+              "lit": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "open",
+        "label": "Serve the guest",
+        "status": "confirmed",
+        "actor": "links",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 4
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "response"
+                },
+                {
+                  "lit": "pending"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "response",
+            "to": {
+              "op": "ite",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "entry"
+                    },
+                    {
+                      "lit": "empty"
+                    }
+                  ]
+                },
+                {
+                  "op": "ite",
+                  "args": [
+                    {
+                      "var": "published"
+                    },
+                    {
+                      "lit": "found"
+                    },
+                    {
+                      "lit": "missing"
+                    }
+                  ]
+                },
+                {
+                  "var": "entry"
+                }
+              ]
+            }
+          },
+          {
+            "set": "entry",
+            "to": {
+              "op": "ite",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "entry"
+                    },
+                    {
+                      "lit": "empty"
+                    }
+                  ]
+                },
+                {
+                  "op": "ite",
+                  "args": [
+                    {
+                      "var": "published"
+                    },
+                    {
+                      "lit": "found"
+                    },
+                    {
+                      "lit": "missing"
+                    }
+                  ]
+                },
+                {
+                  "var": "entry"
+                }
+              ]
+            }
+          },
+          {
+            "set": "positive",
+            "to": {
+              "op": "or",
+              "args": [
+                {
+                  "var": "positive"
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "op": "ite",
+                      "args": [
+                        {
+                          "op": "eq",
+                          "args": [
+                            {
+                              "var": "entry"
+                            },
+                            {
+                              "lit": "empty"
+                            }
+                          ]
+                        },
+                        {
+                          "op": "ite",
+                          "args": [
+                            {
+                              "var": "published"
+                            },
+                            {
+                              "lit": "found"
+                            },
+                            {
+                              "lit": "missing"
+                            }
+                          ]
+                        },
+                        {
+                          "var": "entry"
+                        }
+                      ]
+                    },
+                    {
+                      "lit": "found"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "startTimer": "expiry",
+            "after": {
+              "lit": 3
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 1,
+      "lose": [
+        "purge"
+      ],
+      "duplicate": [],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "afterPublication",
+        "label": "A preview or guest must never receive Found before publication.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "or",
+          "args": [
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "positive"
+                }
+              ]
+            },
+            {
+              "var": "published"
+            }
+          ]
+        }
+      },
+      {
+        "id": "guestAccess",
+        "label": "The guest opening the link at tick 4 must receive Found.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 4,
+        "predicate": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "response"
+            },
+            {
+              "lit": "found"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

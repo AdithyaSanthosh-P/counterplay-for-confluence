@@ -1,0 +1,395 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "At the end of tick 4 the collection board must show the parcel as Collected.",
+  "reason": "Dispatch Ready at tick 0 with a two-tick delay. Dispatch Collected at tick 1 and deliver it immediately. Ready then replaces Collected at tick 2. The outbox already marks both rows forwarded, leaving the display on Ready at tick 4.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-10",
+    "title": "Parcel status on the collection board",
+    "horizon": 4,
+    "params": [],
+    "actors": [
+      {
+        "id": "counter",
+        "label": "Parcel counter",
+        "status": "confirmed"
+      },
+      {
+        "id": "dispatcher",
+        "label": "Outbox dispatcher",
+        "status": "confirmed"
+      },
+      {
+        "id": "board",
+        "label": "Collection board",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "parcel",
+        "label": "Counter status",
+        "status": "confirmed",
+        "scope": "counter",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "transit",
+            "ready",
+            "collected"
+          ]
+        },
+        "init": "transit",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "shelfRow",
+        "label": "Ready outbox row",
+        "status": "confirmed",
+        "scope": "shared",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "absent",
+            "pending",
+            "forwarded"
+          ]
+        },
+        "init": "absent",
+        "readers": [
+          "dispatcher"
+        ],
+        "writers": [
+          "counter",
+          "dispatcher"
+        ],
+        "durable": true
+      },
+      {
+        "id": "handoverRow",
+        "label": "Collected outbox row",
+        "status": "confirmed",
+        "scope": "shared",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "absent",
+            "pending",
+            "forwarded"
+          ]
+        },
+        "init": "absent",
+        "readers": [
+          "dispatcher"
+        ],
+        "writers": [
+          "counter",
+          "dispatcher"
+        ],
+        "durable": true
+      },
+      {
+        "id": "shown",
+        "label": "Displayed status",
+        "status": "confirmed",
+        "scope": "board",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "transit",
+            "ready",
+            "collected"
+          ]
+        },
+        "init": "transit",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "update",
+        "label": "Parcel status",
+        "status": "confirmed",
+        "from": "dispatcher",
+        "to": "board",
+        "fields": [
+          {
+            "name": "status",
+            "type": {
+              "kind": "enum",
+              "values": [
+                "ready",
+                "collected"
+              ]
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 3
+        }
+      }
+    ],
+    "timers": [],
+    "transitions": [
+      {
+        "id": "shelve",
+        "label": "Scan onto shelf",
+        "status": "confirmed",
+        "actor": "counter",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "parcel"
+            },
+            {
+              "lit": "transit"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "parcel",
+            "to": {
+              "lit": "ready"
+            }
+          },
+          {
+            "set": "shelfRow",
+            "to": {
+              "lit": "pending"
+            }
+          }
+        ]
+      },
+      {
+        "id": "handover",
+        "label": "Record collection",
+        "status": "confirmed",
+        "actor": "counter",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "parcel"
+                },
+                {
+                  "lit": "ready"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "parcel",
+            "to": {
+              "lit": "collected"
+            }
+          },
+          {
+            "set": "handoverRow",
+            "to": {
+              "lit": "pending"
+            }
+          }
+        ]
+      },
+      {
+        "id": "forwardReady",
+        "label": "Forward shelf scan",
+        "status": "confirmed",
+        "actor": "dispatcher",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "shelfRow"
+            },
+            {
+              "lit": "pending"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "shelfRow",
+            "to": {
+              "lit": "forwarded"
+            }
+          },
+          {
+            "send": "update",
+            "fields": {
+              "status": {
+                "lit": "ready"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "forwardCollected",
+        "label": "Forward handover scan",
+        "status": "confirmed",
+        "actor": "dispatcher",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "shelfRow"
+                },
+                {
+                  "lit": "forwarded"
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "handoverRow"
+                },
+                {
+                  "lit": "pending"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "handoverRow",
+            "to": {
+              "lit": "forwarded"
+            }
+          },
+          {
+            "send": "update",
+            "fields": {
+              "status": {
+                "lit": "collected"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "replace",
+        "label": "Replace board status",
+        "status": "confirmed",
+        "actor": "board",
+        "trigger": {
+          "on": "receive",
+          "message": "update"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "shown",
+            "to": {
+              "field": "status"
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 0,
+      "lose": [],
+      "duplicate": [],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "afterScan",
+        "label": "The board must never show Collected before the handover scan commits.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "or",
+          "args": [
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "var": "shown"
+                },
+                {
+                  "lit": "collected"
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "parcel"
+                },
+                {
+                  "lit": "collected"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "finalStatus",
+        "label": "At the end of tick 4 the collection board must show the parcel as Collected.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 4,
+        "predicate": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "shown"
+            },
+            {
+              "lit": "collected"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

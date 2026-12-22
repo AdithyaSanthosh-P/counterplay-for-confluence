@@ -1,0 +1,16 @@
+forge eligibility -e development --non-interactive --verbose (Forge CLI 16.1.0), 18 Dec 2026, lane/L1/csp-styles cee0cb1 deployed as development 3.18.0 (adds permissions.content.styles "unsafe-inline")
+
+Rules Forge checked (from the verbose GraphQL response):
+  "version": "3.18.0", "isLatest": true
+  "trustSignal": { "key": "RUNS_ON_ATLASSIAN", "result": true }
+  HAS_REMOTES                      false
+  HAS_CONNECT_MODULES              false
+  HAS_DEFINED_EGRESS               false
+  HAS_EXPOSED_CREDENTIALS          false
+  HAS_EGRESS_WEBTRIGGER_MODULE     false
+  HAS_PERSONAL_API_TOKEN_USAGE     false
+  HAS_ENABLED_CONFIGURABLE_EGRESS  false
+
+√ Checking eligibility...
+
+i The version of your app [3.18.0] that's deployed to [development] is eligible for the Runs on Atlassian program.

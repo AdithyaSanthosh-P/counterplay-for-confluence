@@ -1,0 +1,75 @@
+{
+  "engine": "counterplay-engine/0.1.0",
+  "models": {
+    "outbox-v0": {
+      "role": "failing",
+      "check": {
+        "verdict": "VIOLATED",
+        "states": 38,
+        "requirements": [
+          {
+            "id": "oneShipment",
+            "status": "VIOLATED",
+            "traceLength": 6
+          },
+          {
+            "id": "shipped",
+            "status": "HOLDS"
+          }
+        ]
+      }
+    },
+    "outbox-v1": {
+      "role": "fixed",
+      "check": {
+        "verdict": "HOLDS",
+        "states": 35,
+        "requirements": [
+          {
+            "id": "oneShipment",
+            "status": "HOLDS"
+          },
+          {
+            "id": "shipped",
+            "status": "HOLDS"
+          }
+        ]
+      },
+      "attack": {
+        "verdict": "BROKEN",
+        "smallest": "lose:event",
+        "smallestLength": 6,
+        "attacks": [
+          {
+            "id": "maxDelay:event=2",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "lose:event",
+            "verdict": "VIOLATED"
+          },
+          {
+            "id": "duplicate:event",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:shipping",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:relay",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:shipping",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "budget=2",
+            "verdict": "HOLDS"
+          }
+        ]
+      }
+    }
+  }
+}

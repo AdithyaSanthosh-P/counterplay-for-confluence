@@ -1,0 +1,87 @@
+{
+  "type": "doc",
+  "version": 1,
+  "content": [
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 1
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Lease-protected writes"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Two clients write to the storage service, and a lock service makes sure that only one of them holds the lease at a time. A client may write only while it holds the lease, and a lease lasts 2 ticks. The lock service gives each new lease a token one higher than the last one it gave."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "Client 1 takes the lease as soon as it starts and then sends its write, with its token, to the storage service. Client 2 may take the lease at any time after the current lease has expired, and then sends its write in the same way. The storage service applies every write it receives."
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "A client can freeze for up to 3 ticks, for example during a garbage-collection pause, and a write reaches the storage service within 1 tick."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 2
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Requirements"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "No write is accepted with a token lower than one already accepted. At least one write must be accepted by tick 6."
+        }
+      ]
+    },
+    {
+      "type": "heading",
+      "attrs": {
+        "level": 2
+      },
+      "content": [
+        {
+          "type": "text",
+          "text": "Proposed fix"
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        {
+          "type": "text",
+          "text": "The storage service remembers the highest token it has accepted and rejects any write with a lower token."
+        }
+      ]
+    }
+  ]
+}

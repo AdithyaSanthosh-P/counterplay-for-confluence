@@ -1,0 +1,655 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-05",
+  "title": "Traffic ramp for the ranking canary",
+  "horizon": 4,
+  "params": [
+    {
+      "id": "rollbackTimeout",
+      "label": "Rollback timer (ticks)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The release controller starts a 3-tick rollback timer and sends a ramp command to route all searches to the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 3
+    }
+  ],
+  "actors": [
+    {
+      "id": "controller",
+      "label": "Release controller",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The release controller starts a 3-tick rollback timer and sends a ramp command to route all searches to the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The controller sees the report and its own review state.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "gateway",
+      "label": "Gateway",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the gateway routes five percent of searches to the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The gateway sees its current split and arriving commands, with no review status or sequence number.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "probe",
+      "label": "Probe service",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The probe service sends a passing report at tick 1 from its scheduled canary sample.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The probe has no input from the controller.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "split",
+      "label": "Current split",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the gateway routes five percent of searches to the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The gateway applies each routing command on receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The gateway sees its current split and arriving commands, with no review status or sequence number.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "gateway",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "fivePercent",
+          "allNew",
+          "allOld"
+        ]
+      },
+      "init": "fivePercent",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "review",
+      "label": "Review state",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The release controller starts a 3-tick rollback timer and sends a ramp command to route all searches to the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "If the controller receives it while the timer is running, it approves the release and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "If the timer fires first, the controller records a rollback, sends the rollback command and closes the review.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The controller sees the report and its own review state.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "controller",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "notStarted",
+          "open",
+          "approved",
+          "rollback"
+        ]
+      },
+      "init": "notStarted",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "reportSent",
+      "label": "Report sent",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The probe service sends a passing report at tick 1 from its scheduled canary sample.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There are no retries or further routing changes through tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "probe",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "ramp",
+      "label": "Ramp command",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The release controller starts a 3-tick rollback timer and sends a ramp command to route all searches to the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The ramp travels through the configuration queue in 0 to 4 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Any order is possible, including either order for events due together.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There is no loss, duplication, crash or pause.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "controller",
+      "to": "gateway",
+      "fields": [],
+      "maxDelay": {
+        "lit": 4
+      }
+    },
+    {
+      "id": "report",
+      "label": "Passing report",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The probe service sends a passing report at tick 1 from its scheduled canary sample.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The report takes 0 to 3 ticks and the rollback uses a channel that takes 0 or 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Any order is possible, including either order for events due together.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There is no loss, duplication, crash or pause.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "probe",
+      "to": "controller",
+      "fields": [],
+      "maxDelay": {
+        "lit": 3
+      }
+    },
+    {
+      "id": "rollbackCommand",
+      "label": "Rollback command",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A rollback command directs all searches to the old ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The report takes 0 to 3 ticks and the rollback uses a channel that takes 0 or 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Any order is possible, including either order for events due together.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There is no loss, duplication, crash or pause.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "controller",
+      "to": "gateway",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [
+    {
+      "id": "rollbackTimer",
+      "label": "Rollback timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The release controller starts a 3-tick rollback timer and sends a ramp command to route all searches to the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "controller"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "startRelease",
+      "label": "Start the rollback timer and send the ramp",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The release controller starts a 3-tick rollback timer and sends a ramp command to route all searches to the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "controller",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "review"
+          },
+          {
+            "lit": "notStarted"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "review",
+          "to": {
+            "lit": "open"
+          }
+        },
+        {
+          "startTimer": "rollbackTimer",
+          "after": {
+            "param": "rollbackTimeout"
+          }
+        },
+        {
+          "send": "ramp"
+        }
+      ]
+    },
+    {
+      "id": "approveRelease",
+      "label": "Approve the release",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If the controller receives it while the timer is running, it approves the release and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "controller",
+      "trigger": {
+        "on": "receive",
+        "message": "report"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "review"
+          },
+          {
+            "lit": "open"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "review",
+          "to": {
+            "lit": "approved"
+          }
+        },
+        {
+          "cancelTimer": "rollbackTimer"
+        }
+      ]
+    },
+    {
+      "id": "lateReport",
+      "label": "Later report, no effect",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A later report has no effect.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "controller",
+      "trigger": {
+        "on": "receive",
+        "message": "report"
+      },
+      "guard": {
+        "op": "ne",
+        "args": [
+          {
+            "var": "review"
+          },
+          {
+            "lit": "open"
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "rollBack",
+      "label": "Record a rollback and send the rollback command",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If the timer fires first, the controller records a rollback, sends the rollback command and closes the review.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "controller",
+      "trigger": {
+        "on": "timeout",
+        "timer": "rollbackTimer"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "review"
+          },
+          {
+            "lit": "open"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "review",
+          "to": {
+            "lit": "rollback"
+          }
+        },
+        {
+          "send": "rollbackCommand"
+        }
+      ]
+    },
+    {
+      "id": "sendReport",
+      "label": "Send the passing report",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The probe service sends a passing report at tick 1 from its scheduled canary sample.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "probe",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "reportSent"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "report"
+        },
+        {
+          "set": "reportSent",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "applyRamp",
+      "label": "Route all searches to the new ranker",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The gateway applies each routing command on receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The release controller starts a 3-tick rollback timer and sends a ramp command to route all searches to the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "gateway",
+      "trigger": {
+        "on": "receive",
+        "message": "ramp"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "split",
+          "to": {
+            "lit": "allNew"
+          }
+        }
+      ]
+    },
+    {
+      "id": "applyRollback",
+      "label": "Route all searches to the old ranker",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The gateway applies each routing command on receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A rollback command directs all searches to the old ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "gateway",
+      "trigger": {
+        "on": "receive",
+        "message": "rollbackCommand"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "split",
+          "to": {
+            "lit": "allOld"
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 0,
+    "lose": [],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "approvedOnNew",
+      "label": "An approved release has all searches on the new ranker",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the end of tick 4 an approved release must have all searches on the new ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "review"
+              },
+              {
+                "lit": "approved"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "split"
+              },
+              {
+                "lit": "allNew"
+              }
+            ]
+          }
+        ]
+      },
+      "by": 4
+    },
+    {
+      "id": "rollbackOnOld",
+      "label": "A rolled-back release has all searches on the old ranker",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the end of tick 4 a release marked for rollback must have all searches on the old ranker.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "review"
+              },
+              {
+                "lit": "rollback"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "split"
+              },
+              {
+                "lit": "allOld"
+              }
+            ]
+          }
+        ]
+      },
+      "by": 4
+    }
+  ]
+}

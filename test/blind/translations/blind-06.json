@@ -1,0 +1,740 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-06",
+  "title": "Returning the balance of a studio deposit",
+  "horizon": 6,
+  "params": [
+    {
+      "id": "target",
+      "label": "Refund target (credits)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the desk sends a target of ten refunded credits and starts a 2-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 10
+    },
+    {
+      "id": "retryTimeout",
+      "label": "Desk timer (ticks)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the desk sends a target of ten refunded credits and starts a 2-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 2
+    }
+  ],
+  "actors": [
+    {
+      "id": "desk",
+      "label": "Cancellation desk",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The cancellation desk now has through tick 6 to return the balance.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The desk knows its send count, timer and receipts.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "wallet",
+      "label": "Wallet",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the wallet’s booking record shows three credits refunded and the customer has received those three credits.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The wallet serializes updates for the booking.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the wallet reads these balances.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "recorded",
+      "label": "Recorded refund total",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the wallet’s booking record shows three credits refunded and the customer has received those three credits.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In one transaction on delivery it credits the customer with the positive difference between the target and the recorded total, advances the recorded total by that amount and sends a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the wallet reads these balances.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "wallet",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 16
+      },
+      "init": 3,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "received",
+      "label": "Credits the customer has received",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the wallet’s booking record shows three credits refunded and the customer has received those three credits.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In one transaction on delivery it credits the customer with the positive difference between the target and the recorded total, advances the recorded total by that amount and sends a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the wallet reads these balances.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "wallet",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 16
+      },
+      "init": 3,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "sends",
+      "label": "Sends so far",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On each timeout without a receipt it sends the same target again, up to three sends in all.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The desk knows its send count, timer and receipts.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "desk",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 3
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "complete",
+      "label": "Cancellation complete",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The first receipt marks the cancellation complete and cancels any timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The desk knows its send count, timer and receipts.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "desk",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "refundRequest",
+      "label": "Refund target request",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the desk sends a target of ten refunded credits and starts a 2-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Requests and receipts each take 0 or 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Up to two messages in total may be lost in either direction, including both on the same channel.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Messages may arrive out of order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There are no duplicates, crashes or pauses.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "desk",
+      "to": "wallet",
+      "fields": [
+        {
+          "name": "target",
+          "type": {
+            "kind": "int",
+            "min": 0,
+            "max": 16
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "receipt",
+      "label": "Receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "In one transaction on delivery it credits the customer with the positive difference between the target and the recorded total, advances the recorded total by that amount and sends a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Requests and receipts each take 0 or 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Up to two messages in total may be lost in either direction, including both on the same channel.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Messages may arrive out of order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There are no duplicates, crashes or pauses.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "wallet",
+      "to": "desk",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [
+    {
+      "id": "deskTimer",
+      "label": "Desk timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the desk sends a target of ten refunded credits and starts a 2-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It restarts the timer only after the second send.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "desk"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "firstSend",
+      "label": "Send the target and start the timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the desk sends a target of ten refunded credits and starts a 2-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "desk",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "sends"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "refundRequest",
+          "fields": {
+            "target": {
+              "param": "target"
+            }
+          }
+        },
+        {
+          "set": "sends",
+          "to": {
+            "lit": 1
+          }
+        },
+        {
+          "startTimer": "deskTimer",
+          "after": {
+            "param": "retryTimeout"
+          }
+        }
+      ]
+    },
+    {
+      "id": "secondSend",
+      "label": "Send the target again and restart the timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On each timeout without a receipt it sends the same target again, up to three sends in all.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It restarts the timer only after the second send.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A timeout and a receipt due together can run in either order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "desk",
+      "trigger": {
+        "on": "timeout",
+        "timer": "deskTimer"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "complete"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "sends"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "refundRequest",
+          "fields": {
+            "target": {
+              "param": "target"
+            }
+          }
+        },
+        {
+          "set": "sends",
+          "to": {
+            "lit": 2
+          }
+        },
+        {
+          "startTimer": "deskTimer",
+          "after": {
+            "param": "retryTimeout"
+          }
+        }
+      ]
+    },
+    {
+      "id": "thirdSend",
+      "label": "Send the target a third time",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On each timeout without a receipt it sends the same target again, up to three sends in all.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It restarts the timer only after the second send.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A timeout and a receipt due together can run in either order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "desk",
+      "trigger": {
+        "on": "timeout",
+        "timer": "deskTimer"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "complete"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "sends"
+              },
+              {
+                "lit": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "refundRequest",
+          "fields": {
+            "target": {
+              "param": "target"
+            }
+          }
+        },
+        {
+          "set": "sends",
+          "to": {
+            "lit": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "markComplete",
+      "label": "Mark the cancellation complete",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The first receipt marks the cancellation complete and cancels any timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A timeout and a receipt due together can run in either order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "desk",
+      "trigger": {
+        "on": "receive",
+        "message": "receipt"
+      },
+      "guard": {
+        "op": "not",
+        "args": [
+          {
+            "var": "complete"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "complete",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "cancelTimer": "deskTimer"
+        }
+      ]
+    },
+    {
+      "id": "ignoreReceipt",
+      "label": "Ignore a later receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Later receipts are ignored.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "desk",
+      "trigger": {
+        "on": "receive",
+        "message": "receipt"
+      },
+      "guard": {
+        "var": "complete"
+      },
+      "effects": []
+    },
+    {
+      "id": "creditDifference",
+      "label": "Credit the difference and send a receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "In one transaction on delivery it credits the customer with the positive difference between the target and the recorded total, advances the recorded total by that amount and sends a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The wallet serializes updates for the booking.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "wallet",
+      "trigger": {
+        "on": "receive",
+        "message": "refundRequest"
+      },
+      "guard": {
+        "op": "lt",
+        "args": [
+          {
+            "var": "recorded"
+          },
+          {
+            "field": "target"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "received",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "received"
+              },
+              {
+                "op": "sub",
+                "args": [
+                  {
+                    "field": "target"
+                  },
+                  {
+                    "var": "recorded"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "set": "recorded",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "recorded"
+              },
+              {
+                "op": "sub",
+                "args": [
+                  {
+                    "field": "target"
+                  },
+                  {
+                    "var": "recorded"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "send": "receipt"
+        }
+      ]
+    },
+    {
+      "id": "justReceipt",
+      "label": "Target already met: just send a receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If the total already meets the target, it just sends a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "wallet",
+      "trigger": {
+        "on": "receive",
+        "message": "refundRequest"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "recorded"
+          },
+          {
+            "field": "target"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "receipt"
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 2,
+    "lose": [
+      "refundRequest",
+      "receipt"
+    ],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "neverOverTen",
+      "label": "Never more than ten credits refunded",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The customer must never receive more than ten credits in refunds for this booking.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A studio booking with a ten-credit deposit got a partial refund before cancellation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "le",
+        "args": [
+          {
+            "var": "received"
+          },
+          {
+            "lit": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "allTenBy6",
+      "label": "All ten credits received by the end of tick 6",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "By the end of tick 6 the customer must have received all ten credits.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The cancellation desk now has through tick 6 to return the balance.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "received"
+          },
+          {
+            "lit": 10
+          }
+        ]
+      },
+      "by": 6
+    }
+  ]
+}

@@ -1,0 +1,1014 @@
+/* Atlassian design tokens, with light-theme fallbacks so the page still reads before a theme loads. */
+:root {
+  --cp-text: var(--ds-text, #172b4d);
+  --cp-text-subtle: var(--ds-text-subtle, #505f79);
+  --cp-surface: var(--ds-surface, #ffffff);
+  --cp-raised: var(--ds-surface-raised, #ffffff);
+  --cp-sunken: var(--ds-surface-sunken, #f4f5f7);
+  --cp-border: var(--ds-border, #dfe1e6);
+  --cp-neutral: var(--ds-background-neutral, #f1f2f4);
+  --cp-danger-bg: var(--ds-background-danger, #ffeceb);
+  --cp-danger-text: var(--ds-text-danger, #ae2e24);
+  --cp-danger: var(--ds-border-danger, #e2483d);
+  --cp-success: var(--ds-border-success, #4bce97);
+  --cp-success-bg: var(--ds-background-success, #dcfff1);
+  --cp-warning-bg: var(--ds-background-warning, #fff7d6);
+  --cp-accent: var(--ds-border-brand, #0c66e4);
+  --cp-accent-bg: var(--ds-background-selected, #e9f2ff);
+  --cp-highlight: var(--ds-background-accent-yellow-subtler, #f8e6a0);
+  --cp-space: var(--ds-space-200, 16px);
+
+  /* Motion (T-UI-MOTION). One curve, close to a critically damped spring (damping 1.0, response about 0.3 s): it settles
+     without overshoot, because nothing here is flicked. Distances are small; motion points at what changed, it does not travel. */
+  --cp-ease: cubic-bezier(0.2, 0, 0, 1);
+  --cp-dur-fast: 160ms;
+  --cp-dur: 240ms;
+  --cp-dur-slow: 320ms;
+  --cp-rise: 6px;
+  --cp-stagger: 40ms;
+  --cp-stagger-list: 35ms;
+  --cp-press: 0.98;
+  --cp-pop: 0.92;
+}
+
+/* Reduced motion: no travel, no stagger, no scale; a short fade is all that is left (T-UI-MOTION). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cp-dur-fast: 120ms;
+    --cp-dur: 120ms;
+    --cp-dur-slow: 120ms;
+    --cp-rise: 0px;
+    --cp-stagger: 0ms;
+    --cp-stagger-list: 0ms;
+    --cp-press: 1;
+    --cp-pop: 1;
+  }
+  /* The current-step band jumps to its row instead of sliding. */
+  .cp-band,
+  .cp-band-gate {
+    transition: opacity var(--cp-dur) var(--cp-ease);
+  }
+}
+
+/* Entrances: fade in and settle from just above. Played once on mount, never looped. */
+@keyframes cp-enter {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--cp-rise) * -1));
+  }
+}
+@keyframes cp-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--cp-rise) * 1.4));
+  }
+}
+@keyframes cp-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes cp-pop {
+  from {
+    opacity: 0;
+    transform: scale(var(--cp-pop));
+  }
+}
+
+/* A new view (review, player, proof, attack, cards) settles in rather than cutting. */
+.cp-ws-main > * {
+  animation: cp-enter var(--cp-dur) var(--cp-ease) backwards;
+}
+/* A staged reveal: each element waits its beat (--cp-at, set inline) before it enters. */
+.cp-stage {
+  animation: cp-enter var(--cp-dur) var(--cp-ease) backwards;
+  animation-delay: calc(var(--cp-at, 0) * var(--cp-stagger));
+}
+.cp-stage-list {
+  animation: cp-enter var(--cp-dur) var(--cp-ease) backwards;
+  animation-delay: calc(var(--cp-at, 0) * var(--cp-stagger-list));
+}
+/* A run that answers within 300 ms never shows its progress card, so a quick answer does not flash. */
+.cp-running-card,
+.cp-ws-main > .cp-running-card {
+  animation: cp-fade-in var(--cp-dur) var(--cp-ease) 300ms backwards;
+}
+/* A verdict that changes in place settles in; the first paint does not animate. */
+.cp-verdict {
+  display: inline-block;
+}
+.cp-verdict-changed {
+  animation: cp-pop var(--cp-dur) var(--cp-ease);
+}
+
+* {
+  box-sizing: border-box;
+}
+/* A scrollbar that appears (the page copy opening during playback) no longer shifts the whole page sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+/* Press feedback on the press itself, not on release (apple-design: response). Reduced motion sets --cp-press to 1. */
+#root button:not(:disabled):active {
+  transform: scale(var(--cp-press));
+}
+body {
+  margin: 0;
+  background: var(--cp-surface);
+  color: var(--cp-text);
+  font: var(--ds-font-body, 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+}
+#root {
+  padding: 16px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+.cp-h1 {
+  font: var(--ds-font-heading-large, 600 24px/28px sans-serif);
+}
+.cp-h2 {
+  font: var(--ds-font-heading-small, 600 16px/20px sans-serif);
+  margin-bottom: 8px;
+}
+/* The climax ("No choice works, and here is why") one type step up, so it outranks the cards around it. */
+.cp-h2-hero {
+  font: var(--ds-font-heading-medium, 600 20px/24px sans-serif);
+}
+.cp-h3 {
+  font: var(--ds-font-heading-xsmall, 600 14px/16px sans-serif);
+  margin-bottom: 4px;
+}
+.cp-subtle {
+  color: var(--cp-text-subtle);
+}
+code {
+  font-family: var(--ds-font-family-code, ui-monospace, Consolas, monospace);
+  background: var(--cp-neutral);
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.cp-card {
+  background: var(--cp-raised);
+  border: 1px solid var(--cp-border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.cp-card > * + * {
+  margin-top: 8px;
+}
+.cp-message > * + * {
+  margin-top: 12px;
+}
+.cp-message-error {
+  border-color: var(--cp-danger);
+}
+.cp-notice {
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--cp-accent-bg);
+}
+.cp-notice-warning {
+  background: var(--cp-warning-bg);
+}
+
+.cp-page-head {
+  margin-bottom: 16px;
+}
+/* A title, then a verdict or buttons. In a narrow frame they wrap under the title rather than squeeze it or cut a verdict short. */
+.cp-ws-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  column-gap: 16px;
+  row-gap: 8px;
+  margin-bottom: 16px;
+}
+.cp-ws-head > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.cp-ws-head > :not(:first-child) {
+  flex-shrink: 0;
+}
+.cp-ws-badges {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.cp-list {
+  margin: 0;
+  padding-left: 20px;
+}
+.cp-list li {
+  margin-bottom: 4px;
+}
+.cp-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cp-rows li {
+  /* Title first; the verdict and actions sit beside it, and wrap under it when the frame is narrow. */
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 8px;
+  align-items: center;
+  padding: 12px 0;
+  border-top: 1px solid var(--cp-border);
+}
+.cp-rows li:first-child {
+  border-top: 0;
+}
+.cp-rows li > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.cp-reqs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cp-reqs li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--cp-border);
+}
+.cp-reqs li:first-child {
+  border-top: 0;
+}
+.cp-reqs li > :first-child {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+/* skeletons */
+.cp-skeleton > * + * {
+  margin-top: 10px;
+}
+.cp-skeleton-bar {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--cp-neutral);
+  animation: cp-pulse 1.4s ease-in-out infinite;
+}
+.cp-skeleton-rowbody {
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  min-height: 40px;
+  width: 100%;
+}
+.cp-skeleton-title {
+  height: 18px;
+  width: 40%;
+}
+@keyframes cp-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-skeleton-bar {
+    animation: none;
+  }
+}
+
+/* preview bar, shown only outside Forge */
+.cp-devbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  border: 1px dashed var(--cp-border);
+  border-radius: 8px;
+  background: var(--cp-sunken);
+}
+.cp-devbar-label {
+  font-weight: 600;
+  margin-right: 8px;
+}
+.cp-devbar select {
+  font: inherit;
+  padding: 4px;
+}
+
+/* workspace: doc pane beside the review */
+.cp-ws-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+/* A grid item's min-width is its content's by default: one wide row would widen the whole page. */
+.cp-ws-grid > * {
+  min-width: 0;
+}
+.cp-ws-doc {
+  position: sticky;
+  top: 8px;
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+@media (max-width: 860px) {
+  .cp-ws-grid {
+    grid-template-columns: 1fr;
+  }
+  .cp-ws-doc {
+    position: static;
+    max-height: none;
+  }
+}
+.cp-req-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+/* The page copy inside the macro, folded (F4): the page's own text is right below the macro. */
+.cp-fold > summary {
+  cursor: pointer;
+  padding: 8px 0;
+  color: var(--cp-text-subtle);
+  font-size: 14px;
+}
+.cp-fold[open] > summary {
+  margin-bottom: 8px;
+}
+/* Opening settles the copy in from the summary that opened it; closing is instant, with no height animation. */
+.cp-fold[open] > :not(summary) {
+  animation: cp-enter var(--cp-dur-fast) var(--cp-ease);
+}
+.cp-doc {
+  background: var(--cp-raised);
+  border: 1px solid var(--cp-border);
+  border-radius: 8px;
+  padding: 16px;
+  font-size: 14px;
+  line-height: 22px;
+}
+.cp-doc > * + * {
+  margin-top: 10px;
+}
+.cp-doc-h1 {
+  font: var(--ds-font-heading-medium, 600 20px/24px sans-serif);
+}
+.cp-doc-h2 {
+  font: var(--ds-font-heading-small, 600 16px/20px sans-serif);
+  margin-top: 16px;
+}
+.cp-mark {
+  background: var(--cp-highlight);
+  color: inherit;
+  border-radius: 2px;
+  padding: 1px 0;
+  box-shadow: 0 0 0 2px var(--cp-highlight);
+  /* A newly highlighted sentence fades in with the step that uses it (coord: paint-only, current-step marks only). */
+  animation: cp-mark-in var(--cp-dur) var(--cp-ease);
+}
+@keyframes cp-mark-in {
+  from {
+    background-color: transparent;
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+/* trace player */
+.cp-player {
+  display: grid;
+  gap: 12px;
+  outline-offset: 4px;
+}
+.cp-player:focus-visible {
+  outline: 2px solid var(--cp-accent);
+  border-radius: 8px;
+}
+.cp-diagram-scroll {
+  overflow-x: auto;
+}
+.cp-diagram {
+  display: block;
+  background: var(--cp-sunken);
+  border-radius: 8px;
+  font: 12px/16px var(--ds-font-family-body, sans-serif);
+  fill: var(--cp-text);
+}
+.cp-lane-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.cp-lifeline {
+  stroke: var(--cp-border);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.cp-band,
+.cp-band-gate {
+  transition: transform var(--cp-dur) var(--cp-ease), opacity var(--cp-dur-slow) var(--cp-ease);
+}
+.cp-band {
+  fill: var(--cp-accent-bg);
+}
+/* At the decision the current row takes a warning tint: noticed, not alarming. */
+.cp-band-gate {
+  fill: var(--cp-warning-bg);
+  opacity: 0;
+}
+.cp-band-gate-on {
+  opacity: 1;
+}
+/* What a step adds to the diagram arrives from just above, on the step that adds it. */
+.cp-row,
+.cp-arrow,
+.cp-event {
+  animation: cp-enter var(--cp-dur) var(--cp-ease) backwards;
+}
+.cp-tickline {
+  stroke: var(--cp-border);
+  stroke-dasharray: 2 4;
+}
+.cp-gutter {
+  fill: var(--cp-text-subtle);
+  font-size: 11px;
+}
+.cp-halo {
+  paint-order: stroke;
+  stroke: var(--cp-sunken);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.cp-event circle {
+  fill: var(--cp-raised);
+  stroke: var(--cp-text);
+  stroke-width: 2;
+}
+.cp-event-current circle {
+  fill: var(--cp-accent);
+  stroke: var(--cp-accent);
+}
+.cp-arrow line {
+  stroke: var(--cp-accent);
+  stroke-width: 2;
+}
+.cp-head {
+  fill: var(--cp-accent);
+}
+.cp-arrow-lost line,
+.cp-arrow-lost .cp-x line {
+  stroke: var(--cp-danger);
+}
+.cp-arrow-lost text {
+  fill: var(--cp-danger-text);
+}
+.cp-arrow-lost .cp-x line {
+  stroke-width: 3;
+}
+.cp-arrow-copy line,
+.cp-arrow-inflight line {
+  stroke-dasharray: 6 4;
+}
+.cp-arrow-inflight {
+  opacity: 0.6;
+}
+.cp-arrow-ignored line {
+  stroke: var(--cp-text-subtle);
+}
+.cp-ring {
+  fill: none;
+  stroke: var(--cp-text-subtle);
+  stroke-width: 2;
+}
+.cp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.cp-slider {
+  flex: 1 1 140px;
+  min-width: 120px;
+  margin: 0 8px;
+  accent-color: var(--cp-accent);
+}
+.cp-counter {
+  color: var(--cp-text-subtle);
+  font-variant-numeric: tabular-nums;
+  min-width: 90px;
+  text-align: right;
+}
+.cp-step-card {
+  border: 1px solid var(--cp-border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+/* The step card and the decision share one place: the decision lands over the step card instead of pushing it down. */
+.cp-step-slot {
+  display: grid;
+}
+.cp-step-slot > * {
+  grid-area: 1 / 1;
+}
+/* Before the first step, the one line sits in the middle of the reserved box rather than at its top. */
+.cp-step-card-empty {
+  display: flex;
+  align-items: center;
+}
+.cp-step-card-under {
+  visibility: hidden;
+}
+.cp-step-body {
+  animation: cp-fade-in var(--cp-dur-fast) var(--cp-ease);
+}
+.cp-step-body > * + * {
+  margin-top: 8px;
+}
+.cp-caption {
+  font: var(--ds-font-heading-small, 600 16px/20px sans-serif);
+}
+.cp-changes {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--cp-text-subtle);
+}
+.cp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cp-chips li {
+  background: var(--cp-neutral);
+  border-radius: 12px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+.cp-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.cp-step {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--cp-text-subtle);
+}
+.cp-step-played {
+  color: var(--cp-text);
+}
+.cp-step:hover {
+  background: var(--cp-neutral);
+}
+.cp-step[aria-current='step'] {
+  background: var(--cp-accent-bg);
+  font-weight: 600;
+}
+.cp-step:focus-visible {
+  outline: 2px solid var(--cp-accent);
+}
+.cp-step-n {
+  display: inline-block;
+  min-width: 22px;
+  color: var(--cp-text-subtle);
+}
+
+/* the decision: calm, not flashy */
+.cp-decision {
+  border: 2px solid var(--cp-accent);
+  border-radius: 8px;
+  padding: 16px;
+  background: var(--cp-raised);
+  /* Lands a beat after the warning tint on its row: one quiet rise, no bounce. */
+  animation: cp-rise-in var(--cp-dur-slow) var(--cp-ease) 80ms backwards;
+}
+.cp-decision > * + * {
+  margin-top: 8px;
+}
+.cp-decision-options {
+  display: flex;
+  gap: 8px;
+}
+
+/* the proof */
+.cp-proof > * + * {
+  margin-top: 10px;
+}
+.cp-claim {
+  font: var(--ds-font-body, 14px/20px sans-serif);
+  font-weight: 600;
+  max-width: 80ch;
+}
+.cp-seen {
+  background: var(--cp-sunken);
+  border-radius: 8px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--cp-accent);
+}
+.cp-seen > * + * {
+  margin-top: 4px;
+}
+.cp-seen-note {
+  font-weight: 400;
+  margin-left: 8px;
+}
+.cp-seen-list {
+  margin: 0;
+  padding-left: 22px;
+}
+.cp-proof-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  position: relative;
+}
+.cp-col {
+  border: 1px solid var(--cp-border);
+  border-radius: 8px;
+  padding: 16px;
+  background: var(--cp-raised);
+  /* Equal-height columns with the choice and the outcome at the bottom, so the two read across. */
+  display: flex;
+  flex-direction: column;
+}
+.cp-col > * + * {
+  margin-top: 10px;
+}
+.cp-col-chosen {
+  border-color: var(--cp-accent);
+  box-shadow: 0 0 0 1px var(--cp-accent);
+}
+.cp-chosen {
+  margin-left: 8px;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--cp-accent);
+  background: var(--cp-accent-bg);
+  border-radius: 10px;
+  padding: 1px 8px;
+}
+.cp-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  gap: 6px;
+}
+.cp-history li {
+  padding-left: 12px;
+  border-left: 3px solid var(--cp-border);
+}
+.cp-history li.cp-hidden {
+  border-left-color: var(--cp-danger);
+  background: var(--cp-sunken);
+  padding: 4px 8px 4px 9px;
+  border-radius: 0 4px 4px 0;
+}
+.cp-history li.cp-clock {
+  color: var(--cp-text-subtle);
+}
+.cp-history li.cp-choice {
+  border-left-color: var(--cp-accent);
+  font-weight: 600;
+  margin-top: auto;
+}
+.cp-badge {
+  display: block;
+  font-size: 11px;
+  color: var(--cp-danger-text);
+  margin-top: 2px;
+}
+.cp-outcome {
+  border-top: 1px solid var(--cp-border);
+  padding-top: 10px;
+}
+.cp-outcome > * + * {
+  margin-top: 8px;
+}
+.cp-history {
+  margin-top: 12px !important;
+}
+
+/* tabs and the card editor */
+.cp-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.cp-undo {
+  display: flex;
+  gap: 4px;
+}
+.cp-group {
+  margin-top: 16px;
+}
+.cp-group > * + * {
+  margin-top: 8px;
+}
+.cp-cardrow {
+  border: 1px solid var(--cp-border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  background: var(--cp-raised);
+  margin-top: 8px;
+}
+.cp-cardrow-error {
+  border-color: var(--cp-danger);
+}
+.cp-cardrow > * + * {
+  margin-top: 6px;
+}
+.cp-cardrow-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cp-cardrow-actions {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cp-quote {
+  color: var(--cp-text-subtle);
+  font-style: italic;
+  font-size: 12px;
+}
+.cp-diags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cp-diag {
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: var(--cp-neutral);
+}
+.cp-diag-error {
+  background: var(--cp-danger-bg);
+  color: var(--cp-danger-text);
+}
+.cp-form {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cp-border);
+}
+.cp-form label,
+.cp-field,
+.cp-inline {
+  display: grid;
+  gap: 2px;
+  font-weight: 600;
+  font-size: 12px;
+}
+.cp-form label.cp-check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-weight: 400;
+  font-size: 14px;
+}
+.cp-form input[type='text'],
+.cp-form input[type='number'],
+.cp-form select,
+.cp-field input,
+.cp-field select,
+.cp-expr input,
+.cp-expr select,
+.cp-inline input {
+  font: inherit;
+  padding: 4px 6px;
+  border: 1px solid var(--cp-border);
+  border-radius: 4px;
+  background: var(--cp-surface);
+  color: var(--cp-text);
+  max-width: 100%;
+}
+.cp-settings-form {
+  display: grid;
+  gap: 10px;
+}
+.cp-field input,
+.cp-field select {
+  font-weight: 400;
+  font-size: 14px;
+}
+.cp-form fieldset {
+  border: 1px solid var(--cp-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+.cp-form legend {
+  font-weight: 600;
+  font-size: 12px;
+  padding: 0 4px;
+}
+.cp-field-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.cp-field-title {
+  font-weight: 600;
+  font-size: 12px;
+  display: block;
+  margin-bottom: 2px;
+}
+.cp-expr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: flex-start;
+}
+.cp-expr-args {
+  flex-basis: 100%;
+  display: grid;
+  gap: 6px;
+  padding-left: 14px;
+  border-left: 2px solid var(--cp-border);
+}
+.cp-expr-arg {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.cp-expr-text {
+  flex-basis: 100%;
+  font-weight: 400;
+}
+.cp-effect {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  background: var(--cp-sunken);
+  border-radius: 6px;
+}
+/* Proposed cards (ADR-012): set apart from the design's own cards by a dashed accent edge. */
+.cp-proposal {
+  border-left: 3px solid var(--cp-accent);
+}
+.cp-cardrow-proposed {
+  border-style: dashed;
+  border-color: var(--cp-accent);
+  background: var(--cp-accent-bg);
+}
+.cp-readers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  font-size: 13px;
+}
+.cp-readers .cp-check {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.cp-savebar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--cp-border);
+  border-radius: 8px;
+  background: var(--cp-raised);
+  box-shadow: var(--ds-shadow-raised, 0 1px 1px rgba(9, 30, 66, 0.25));
+}
+.cp-savebar-error {
+  color: var(--cp-danger-text);
+}
+.cp-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cp-confirm {
+  border: 1px solid var(--cp-accent);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--cp-accent-bg);
+  /* Opens from the button that asked, just above it; it closes instantly. */
+  animation: cp-enter var(--cp-dur-fast) var(--cp-ease);
+}
+.cp-confirm > * + * {
+  margin-top: 8px;
+}
+.cp-unknown > * + * {
+  margin-top: 6px;
+}
+.cp-attack-lead > * + * {
+  margin-top: 8px;
+}
+.cp-running {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cp-success {
+  border-left: 3px solid var(--cp-success);
+}
+.cp-audit li {
+  display: block;
+}
+/* The macro card sits in the page: short, no inner scrolling. */
+.cp-macro {
+  overflow: hidden;
+}
+.cp-macro-head {
+  margin-bottom: 16px;
+}
+.cp-macro-head > * + * {
+  margin-top: 6px;
+}
+.cp-macro-reqs > li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.cp-macro-reqs > li > :first-child {
+  flex-shrink: 0;
+}
+.cp-macro-reqs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.cp-jira-design {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cp-jira-test > div > * + * {
+  margin-top: 4px;
+}
+/* In a narrow Jira column the title keeps the full width and the status and buttons wrap to the line below. */
+.cp-rows li.cp-jira-test {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 8px;
+}
+.cp-jira-test > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.cp-jira-test > .cp-actions {
+  align-items: center;
+}
+.cp-status-detail {
+  display: block;
+}
+.cp-selection {
+  border-left: 3px solid var(--cp-accent);
+}
+.cp-patterns > * + * {
+  margin-top: 8px;
+}
+
+/* Break my fix: each attack's result shows just after its row arrives. */
+.cp-attack-list .cp-req-actions {
+  animation: cp-fade-in var(--cp-dur-fast) var(--cp-ease) backwards;
+  animation-delay: calc(var(--cp-at, 0) * var(--cp-stagger-list) + 80ms);
+}

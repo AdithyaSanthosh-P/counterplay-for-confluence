@@ -1,0 +1,22 @@
+# Kept locally, not versioned
+tools/
+archive/
+
+# Build
+node_modules/
+dist/
+build/
+*.log
+
+# Secrets and local config
+.env
+.env.*
+.claude/settings.local.json
+
+# Claude Code worktrees (one per build lane)
+.claude/worktrees/
+
+# OS
+.DS_Store
+Thumbs.db
+

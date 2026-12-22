@@ -1,0 +1,470 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "history-trap-hard",
+  "title": "Guess the hidden bit",
+  "horizon": 1,
+  "params": [
+    {
+      "id": "ambiguity",
+      "label": "Blue may hide a 1",
+      "status": "confirmed",
+      "value": 1,
+      "domain": [
+        0,
+        1
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "id": "guesser",
+      "label": "Guesser",
+      "status": "confirmed"
+    },
+    {
+      "id": "setter",
+      "label": "Setter",
+      "status": "confirmed"
+    }
+  ],
+  "vars": [
+    {
+      "id": "phase",
+      "label": "Visible phase",
+      "status": "confirmed",
+      "scope": "setter",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "idle",
+          "blue",
+          "red",
+          "ready",
+          "zero",
+          "one"
+        ]
+      },
+      "init": "idle",
+      "readers": [
+        "guesser"
+      ],
+      "writers": [
+        "guesser"
+      ],
+      "durable": true
+    },
+    {
+      "id": "bit",
+      "label": "Hidden bit",
+      "status": "confirmed",
+      "scope": "setter",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 1
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "blueZero",
+      "label": "Show blue, hide 0",
+      "status": "confirmed",
+      "actor": "setter",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "phase"
+              },
+              {
+                "lit": "idle"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "phase",
+          "to": {
+            "lit": "blue"
+          }
+        },
+        {
+          "set": "bit",
+          "to": {
+            "lit": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "redOne",
+      "label": "Show red, hide 1",
+      "status": "confirmed",
+      "actor": "setter",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "phase"
+              },
+              {
+                "lit": "idle"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "phase",
+          "to": {
+            "lit": "red"
+          }
+        },
+        {
+          "set": "bit",
+          "to": {
+            "lit": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "blueOne",
+      "label": "Show blue, hide 1",
+      "status": "confirmed",
+      "actor": "setter",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "phase"
+                  },
+                  {
+                    "lit": "idle"
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "param": "ambiguity"
+                  },
+                  {
+                    "lit": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "phase",
+          "to": {
+            "lit": "blue"
+          }
+        },
+        {
+          "set": "bit",
+          "to": {
+            "lit": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "read",
+      "label": "Read the phase and mark it ready",
+      "status": "confirmed",
+      "actor": "guesser",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "or",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "phase"
+              },
+              {
+                "lit": "blue"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "phase"
+              },
+              {
+                "lit": "red"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "phase",
+          "to": {
+            "lit": "ready"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guessZero",
+      "label": "Guess 0",
+      "status": "confirmed",
+      "actor": "guesser",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "phase"
+              },
+              {
+                "lit": "ready"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "phase",
+          "to": {
+            "lit": "zero"
+          }
+        }
+      ]
+    },
+    {
+      "id": "guessOne",
+      "label": "Guess 1",
+      "status": "confirmed",
+      "actor": "guesser",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "phase"
+              },
+              {
+                "lit": "ready"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "phase",
+          "to": {
+            "lit": "one"
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "guess",
+      "label": "Guess the bit",
+      "status": "confirmed",
+      "actor": "guesser",
+      "options": [
+        "guessZero",
+        "guessOne"
+      ]
+    }
+  ],
+  "faults": {
+    "budget": 0,
+    "lose": [],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "correct",
+      "label": "The guess matches the hidden bit",
+      "status": "confirmed",
+      "kind": "safety",
+      "predicate": {
+        "op": "and",
+        "args": [
+          {
+            "op": "or",
+            "args": [
+              {
+                "op": "not",
+                "args": [
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "phase"
+                      },
+                      {
+                        "lit": "zero"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "bit"
+                  },
+                  {
+                    "lit": 0
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "or",
+            "args": [
+              {
+                "op": "not",
+                "args": [
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "phase"
+                      },
+                      {
+                        "lit": "one"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "bit"
+                  },
+                  {
+                    "lit": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

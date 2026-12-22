@@ -1,0 +1,170 @@
+{
+  "engine": "counterplay-engine/0.1.0",
+  "models": {
+    "payment-retry-v0": {
+      "role": "failing",
+      "check": {
+        "verdict": "VIOLATED",
+        "states": 52,
+        "requirements": [
+          {
+            "id": "oneCharge",
+            "status": "VIOLATED",
+            "traceLength": 8
+          },
+          {
+            "id": "paid",
+            "status": "VIOLATED",
+            "traceLength": 11
+          }
+        ]
+      },
+      "solve": [
+        {
+          "actor": "client",
+          "verdict": "NO_STRATEGY"
+        }
+      ]
+    },
+    "payment-retry-v1-adopted": {
+      "role": "fixed",
+      "check": {
+        "verdict": "HOLDS",
+        "states": 76,
+        "requirements": [
+          {
+            "id": "oneCharge",
+            "status": "HOLDS"
+          },
+          {
+            "id": "paid",
+            "status": "HOLDS"
+          }
+        ]
+      },
+      "solve": [
+        {
+          "actor": "client",
+          "verdict": "STRATEGY_EXISTS"
+        }
+      ],
+      "attack": {
+        "verdict": "BROKEN",
+        "smallest": "param:keyRetention=2",
+        "smallestLength": 9,
+        "attacks": [
+          {
+            "id": "param:keyRetention=2",
+            "verdict": "VIOLATED"
+          },
+          {
+            "id": "maxDelay:pay=2",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "maxDelay:ok=2",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "duplicate:pay",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "duplicate:ok",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:client",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:provider",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:client",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:provider",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "budget=2",
+            "verdict": "VIOLATED"
+          }
+        ]
+      }
+    },
+    "payment-retry-v2-adopted": {
+      "role": "variant",
+      "check": {
+        "verdict": "HOLDS",
+        "states": 83,
+        "requirements": [
+          {
+            "id": "oneCharge",
+            "status": "HOLDS"
+          },
+          {
+            "id": "paid",
+            "status": "HOLDS"
+          }
+        ]
+      },
+      "solve": [
+        {
+          "actor": "client",
+          "verdict": "STRATEGY_EXISTS"
+        }
+      ],
+      "attack": {
+        "verdict": "BROKEN",
+        "smallest": "budget=2",
+        "smallestLength": 13,
+        "attacks": [
+          {
+            "id": "param:keyRetention=99",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "maxDelay:pay=2",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "maxDelay:ok=2",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "duplicate:pay",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "duplicate:ok",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:client",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:provider",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:client",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:provider",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "budget=2",
+            "verdict": "VIOLATED"
+          }
+        ]
+      }
+    }
+  }
+}

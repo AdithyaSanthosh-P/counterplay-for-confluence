@@ -1,0 +1,657 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "Both authors must have their share by the end of tick 5.",
+  "reason": "Drop the queued guest instruction. Payroll posts the staff share, then the network copies its receipt. Both copies reach the runner by tick 2 and take the count to two. The runner cancels the tick 3 retry and the guest still has zero shares at tick 5. Either incident alone leaves both authors paid.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-11",
+    "title": "Settling a two-author royalty batch",
+    "horizon": 5,
+    "params": [],
+    "actors": [
+      {
+        "id": "runner",
+        "label": "Batch runner",
+        "status": "confirmed"
+      },
+      {
+        "id": "payroll",
+        "label": "Staff payroll",
+        "status": "confirmed"
+      },
+      {
+        "id": "gateway",
+        "label": "Guest payout gateway",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "round",
+        "label": "Dispatch round",
+        "status": "confirmed",
+        "scope": "runner",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 2
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "receipts",
+        "label": "Receipts counted before close",
+        "status": "confirmed",
+        "scope": "runner",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 2
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "staffShares",
+        "label": "Shares posted to staff author",
+        "status": "confirmed",
+        "scope": "payroll",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 2
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "guestShares",
+        "label": "Shares posted to guest author",
+        "status": "confirmed",
+        "scope": "gateway",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 2
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "staffInstruction",
+        "label": "Staff payment instruction",
+        "status": "confirmed",
+        "from": "runner",
+        "to": "payroll",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "guestQueued",
+        "label": "Queued guest payment",
+        "status": "confirmed",
+        "from": "runner",
+        "to": "gateway",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "guestDirect",
+        "label": "Direct guest payment",
+        "status": "confirmed",
+        "from": "runner",
+        "to": "gateway",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "staffReceipt",
+        "label": "Payroll receipt",
+        "status": "confirmed",
+        "from": "payroll",
+        "to": "runner",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "guestReceipt",
+        "label": "Guest receipt",
+        "status": "confirmed",
+        "from": "gateway",
+        "to": "runner",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      }
+    ],
+    "timers": [
+      {
+        "id": "batchTimer",
+        "label": "Batch timer",
+        "status": "confirmed",
+        "actor": "runner"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "distribute",
+        "label": "Dispatch royalty instructions",
+        "status": "confirmed",
+        "actor": "runner",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "round"
+            },
+            {
+              "lit": 0
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "round",
+            "to": {
+              "lit": 1
+            }
+          },
+          {
+            "send": "staffInstruction"
+          },
+          {
+            "send": "guestQueued"
+          },
+          {
+            "startTimer": "batchTimer",
+            "after": {
+              "lit": 3
+            }
+          }
+        ]
+      },
+      {
+        "id": "resend",
+        "label": "Resend both instructions directly",
+        "status": "confirmed",
+        "actor": "runner",
+        "trigger": {
+          "on": "timeout",
+          "timer": "batchTimer"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "round"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "lt",
+              "args": [
+                {
+                  "var": "receipts"
+                },
+                {
+                  "lit": 2
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "round",
+            "to": {
+              "lit": 2
+            }
+          },
+          {
+            "send": "staffInstruction"
+          },
+          {
+            "send": "guestDirect"
+          }
+        ]
+      },
+      {
+        "id": "postStaff",
+        "label": "Post share and return receipt",
+        "status": "confirmed",
+        "actor": "payroll",
+        "trigger": {
+          "on": "receive",
+          "message": "staffInstruction"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "staffShares"
+            },
+            {
+              "lit": 0
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "staffShares",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "staffShares"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "staffReceipt"
+          }
+        ]
+      },
+      {
+        "id": "ackStaff",
+        "label": "Acknowledge existing posting",
+        "status": "confirmed",
+        "actor": "payroll",
+        "trigger": {
+          "on": "receive",
+          "message": "staffInstruction"
+        },
+        "guard": {
+          "op": "ge",
+          "args": [
+            {
+              "var": "staffShares"
+            },
+            {
+              "lit": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "send": "staffReceipt"
+          }
+        ]
+      },
+      {
+        "id": "postQueued",
+        "label": "Post share and return receipt",
+        "status": "confirmed",
+        "actor": "gateway",
+        "trigger": {
+          "on": "receive",
+          "message": "guestQueued"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "guestShares"
+            },
+            {
+              "lit": 0
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "guestShares",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "guestShares"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "guestReceipt"
+          }
+        ]
+      },
+      {
+        "id": "postDirect",
+        "label": "Post share and return receipt",
+        "status": "confirmed",
+        "actor": "gateway",
+        "trigger": {
+          "on": "receive",
+          "message": "guestDirect"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "guestShares"
+            },
+            {
+              "lit": 0
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "guestShares",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "guestShares"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "guestReceipt"
+          }
+        ]
+      },
+      {
+        "id": "ackDirect",
+        "label": "Acknowledge existing posting",
+        "status": "confirmed",
+        "actor": "gateway",
+        "trigger": {
+          "on": "receive",
+          "message": "guestDirect"
+        },
+        "guard": {
+          "op": "ge",
+          "args": [
+            {
+              "var": "guestShares"
+            },
+            {
+              "lit": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "send": "guestReceipt"
+          }
+        ]
+      },
+      {
+        "id": "countStaff",
+        "label": "Record first receipt",
+        "status": "confirmed",
+        "actor": "runner",
+        "trigger": {
+          "on": "receive",
+          "message": "staffReceipt"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "receipts"
+            },
+            {
+              "lit": 0
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "receipts",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "receipts"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "closeStaff",
+        "label": "Close on second receipt",
+        "status": "confirmed",
+        "actor": "runner",
+        "trigger": {
+          "on": "receive",
+          "message": "staffReceipt"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "receipts"
+            },
+            {
+              "lit": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "receipts",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "receipts"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "cancelTimer": "batchTimer"
+          }
+        ]
+      },
+      {
+        "id": "countGuest",
+        "label": "Record first receipt",
+        "status": "confirmed",
+        "actor": "runner",
+        "trigger": {
+          "on": "receive",
+          "message": "guestReceipt"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "receipts"
+            },
+            {
+              "lit": 0
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "receipts",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "receipts"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "closeGuest",
+        "label": "Close on second receipt",
+        "status": "confirmed",
+        "actor": "runner",
+        "trigger": {
+          "on": "receive",
+          "message": "guestReceipt"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "receipts"
+            },
+            {
+              "lit": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "receipts",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "receipts"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "cancelTimer": "batchTimer"
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 2,
+      "lose": [
+        "guestQueued"
+      ],
+      "duplicate": [
+        "staffReceipt"
+      ],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "onePerAuthor",
+        "label": "Neither author may receive more than one share from this batch.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "and",
+          "args": [
+            {
+              "op": "le",
+              "args": [
+                {
+                  "var": "staffShares"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "le",
+              "args": [
+                {
+                  "var": "guestShares"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "bothPaid",
+        "label": "Both authors must have their share by the end of tick 5.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 5,
+        "predicate": {
+          "op": "and",
+          "args": [
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "var": "staffShares"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "var": "guestShares"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

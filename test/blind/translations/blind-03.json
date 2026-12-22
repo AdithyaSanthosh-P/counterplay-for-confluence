@@ -1,0 +1,625 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-03",
+  "title": "Closing the hold on a bike rental",
+  "horizon": 5,
+  "params": [
+    {
+      "id": "captureTimeout",
+      "label": "Capture timer (ticks)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dock sends a capture against that authorization at tick 0 and starts a 3-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 3
+    },
+    {
+      "id": "lastValidTick",
+      "label": "Last tick the hold is valid",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The hold is valid through tick 3 and expires at the start of tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 3
+    }
+  ],
+  "actors": [
+    {
+      "id": "dock",
+      "label": "Dock",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A rider has returned a bike.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The dock sees only its own rental state, timer and receipts.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "acquirer",
+      "label": "Acquirer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the acquirer has an unused authorization for the full fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the acquirer can read its settlement records.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "rental",
+      "label": "Rental state",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dock sends a capture against that authorization at tick 0 and starts a 3-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A receipt closes the rental and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "If the timer fires first, the dock resubmits the same capture once and waits for a receipt without another timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The dock sees only its own rental state, timer and receipts.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "dock",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "open",
+          "waiting",
+          "resubmitted",
+          "closed"
+        ]
+      },
+      "init": "open",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "settlements",
+      "label": "Settlements recorded",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the acquirer has an unused authorization for the full fare.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It records settlement in that same step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the acquirer can read its settlement records.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "acquirer",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "capture",
+      "label": "Capture",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dock sends a capture against that authorization at tick 0 and starts a 3-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each capture and each receipt takes 0 or 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At most one message in total can be lost, in either direction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There are no duplicates, pauses or crashes.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "dock",
+      "to": "acquirer",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "receipt",
+      "label": "Receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On delivery the acquirer settles an unused hold if it is still valid and immediately sends a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each capture and each receipt takes 0 or 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At most one message in total can be lost, in either direction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "acquirer",
+      "to": "dock",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [
+    {
+      "id": "captureTimer",
+      "label": "Capture timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dock sends a capture against that authorization at tick 0 and starts a 3-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dock"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "sendCapture",
+      "label": "Send the capture and start the timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dock sends a capture against that authorization at tick 0 and starts a 3-tick timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dock",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "rental"
+          },
+          {
+            "lit": "open"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "capture"
+        },
+        {
+          "set": "rental",
+          "to": {
+            "lit": "waiting"
+          }
+        },
+        {
+          "startTimer": "captureTimer",
+          "after": {
+            "param": "captureTimeout"
+          }
+        }
+      ]
+    },
+    {
+      "id": "closeRental",
+      "label": "Close the rental",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A receipt closes the rental and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The first receipt closes the rental even after resubmission.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dock",
+      "trigger": {
+        "on": "receive",
+        "message": "receipt"
+      },
+      "guard": {
+        "op": "or",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "rental"
+              },
+              {
+                "lit": "waiting"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "rental"
+              },
+              {
+                "lit": "resubmitted"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "rental",
+          "to": {
+            "lit": "closed"
+          }
+        },
+        {
+          "cancelTimer": "captureTimer"
+        }
+      ]
+    },
+    {
+      "id": "extraReceipt",
+      "label": "Further receipt, no effect",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Further receipts have no effect.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dock",
+      "trigger": {
+        "on": "receive",
+        "message": "receipt"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "rental"
+          },
+          {
+            "lit": "closed"
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "resubmit",
+      "label": "Resubmit the same capture once",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If the timer fires first, the dock resubmits the same capture once and waits for a receipt without another timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dock",
+      "trigger": {
+        "on": "timeout",
+        "timer": "captureTimer"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "rental"
+          },
+          {
+            "lit": "waiting"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "capture"
+        },
+        {
+          "set": "rental",
+          "to": {
+            "lit": "resubmitted"
+          }
+        }
+      ]
+    },
+    {
+      "id": "settle",
+      "label": "Settle the hold and send a receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On delivery the acquirer settles an unused hold if it is still valid and immediately sends a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It records settlement in that same step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The hold is valid through tick 3 and expires at the start of tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Both systems use the same clock.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "acquirer",
+      "trigger": {
+        "on": "receive",
+        "message": "capture"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "settlements"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "le",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "param": "lastValidTick"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "settlements",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "settlements"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "send": "receipt"
+        }
+      ]
+    },
+    {
+      "id": "receiptAgain",
+      "label": "Send another receipt for a settled hold",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A request for an already settled hold gets another receipt even after expiry.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "acquirer",
+      "trigger": {
+        "on": "receive",
+        "message": "capture"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "settlements"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "receipt"
+        }
+      ]
+    },
+    {
+      "id": "decline",
+      "label": "Decline: the hold has expired",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "An expired, unused hold is declined without a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The hold is valid through tick 3 and expires at the start of tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "acquirer",
+      "trigger": {
+        "on": "receive",
+        "message": "capture"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "settlements"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "gt",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "param": "lastValidTick"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": []
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 1,
+    "lose": [
+      "capture",
+      "receipt"
+    ],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "noSecondSettlement",
+      "label": "Never a second settlement",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A ride must never generate a second settlement.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "le",
+        "args": [
+          {
+            "var": "settlements"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "settledBy5",
+      "label": "Fare settled by the end of tick 5",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The acquirer must have settled the fare against the original hold by the end of tick 5.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "We’ll track settlement through tick 5.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "settlements"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "by": 5
+    }
+  ]
+}

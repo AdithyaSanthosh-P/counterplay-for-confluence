@@ -1,0 +1,103 @@
+{
+  "model": "payment-retry-v1",
+  "result": {
+    "schema": "counterplay.result/1",
+    "engine": "counterplay-engine/0.1.0",
+    "modelHash": "50932fe36a1a44e3a3b8ab65ce6c5990b9a32ad3066b44801d3fb50f1ff48943",
+    "provisional": false,
+    "diagnostics": [],
+    "stats": {
+      "states": 136,
+      "steps": 140,
+      "informationSets": 1,
+      "longestTrace": 0,
+      "ms": 0
+    },
+    "limits": {
+      "maxStates": 40000,
+      "maxInformationSets": 10000,
+      "maxMs": 5000
+    },
+    "op": "solve",
+    "verdict": "STRATEGY_EXISTS",
+    "actor": "client",
+    "strategy": [
+      {
+        "decision": "onTimeout",
+        "observation": [
+          {
+            "at": 0,
+            "via": "act",
+            "transition": "start",
+            "before": {
+              "phase": "idle",
+              "attempts": 0
+            },
+            "after": {
+              "phase": "waiting",
+              "attempts": 1
+            }
+          }
+        ],
+        "trigger": {
+          "via": "timeout",
+          "timer": "payTimer",
+          "at": 3
+        },
+        "before": {
+          "phase": "waiting",
+          "attempts": 1
+        },
+        "choose": "retry"
+      }
+    ],
+    "policies": {
+      "onTimeout": [
+        {
+          "kind": "table",
+          "entries": [
+            {
+              "key": "98be29a7cd1f55fbeab0720226150640e71bba3c059f91ede0561cd1d6625408",
+              "choose": "retry"
+            }
+          ]
+        },
+        {
+          "kind": "rules",
+          "rules": [
+            {
+              "when": {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "phase"
+                      },
+                      {
+                        "lit": "waiting"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "eq",
+                    "args": [
+                      {
+                        "var": "attempts"
+                      },
+                      {
+                        "lit": 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              "choose": "retry"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,740 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "payment-lookup-same-key",
+  "title": "Payment retry: look up, then retry with the same key",
+  "horizon": 8,
+  "params": [
+    {
+      "id": "retryTimeout",
+      "label": "Retry timeout (ticks)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If no confirmation arrives within 3 ticks, the checkout service may retry the request once or stop.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 3,
+      "domain": [
+        3,
+        1
+      ]
+    },
+    {
+      "id": "keyRetention",
+      "label": "Key retention (ticks)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The payment provider may forget a request once the key retention period has passed.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 2,
+      "domain": [
+        99,
+        2
+      ]
+    }
+  ],
+  "actors": [
+    {
+      "id": "client",
+      "label": "Checkout service",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The checkout service sends one payment request to the payment provider for each order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "provider",
+      "label": "Payment provider",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The payment provider charges the card when a payment request arrives and replies with a confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "phase",
+      "label": "Order phase",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The checkout service marks the order as paid when the confirmation arrives.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "client",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "idle",
+          "waiting",
+          "done",
+          "stopped"
+        ]
+      },
+      "init": "idle",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "attempts",
+      "label": "Requests sent",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If no confirmation arrives within 3 ticks, the checkout service may retry the request once or stop.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "client",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "charges",
+      "label": "Charges made",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The payment provider charges the card when a payment request arrives and replies with a confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The checkout service can look up whether the charge exists before it decides.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "provider",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [
+        "client"
+      ],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "seenAt",
+      "label": "When the request was first seen",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The payment provider remembers each payment request and does not charge the same request twice.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "provider",
+      "type": {
+        "kind": "int",
+        "min": -1,
+        "max": 8
+      },
+      "init": -1,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "pay",
+      "label": "Payment request",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The checkout service sends one payment request to the payment provider for each order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The network may lose one message, and a message that is not lost arrives within 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "client",
+      "to": "provider",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "ok",
+      "label": "Confirmation",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The payment provider charges the card when a payment request arrives and replies with a confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The network may lose one message, and a message that is not lost arrives within 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "provider",
+      "to": "client",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [
+    {
+      "id": "payTimer",
+      "label": "Payment timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If no confirmation arrives within 3 ticks, the checkout service may retry the request once or stop.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "client"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "start",
+      "label": "Send the payment request",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The checkout service sends one payment request to the payment provider for each order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "client",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "phase"
+          },
+          {
+            "lit": "idle"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "phase",
+          "to": {
+            "lit": "waiting"
+          }
+        },
+        {
+          "set": "attempts",
+          "to": {
+            "lit": 1
+          }
+        },
+        {
+          "send": "pay"
+        },
+        {
+          "startTimer": "payTimer",
+          "after": {
+            "param": "retryTimeout"
+          }
+        }
+      ]
+    },
+    {
+      "id": "charge",
+      "label": "Charge the card",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The payment provider charges the card when a payment request arrives and replies with a confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "provider",
+      "trigger": {
+        "on": "receive",
+        "message": "pay"
+      },
+      "guard": {
+        "op": "lt",
+        "args": [
+          {
+            "var": "seenAt"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "charges",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "charges"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "set": "seenAt",
+          "to": {
+            "now": true
+          }
+        },
+        {
+          "send": "ok"
+        }
+      ]
+    },
+    {
+      "id": "confirmed",
+      "label": "Mark the order as paid",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The checkout service marks the order as paid when the confirmation arrives.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "client",
+      "trigger": {
+        "on": "receive",
+        "message": "ok"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "phase"
+          },
+          {
+            "lit": "waiting"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "phase",
+          "to": {
+            "lit": "done"
+          }
+        },
+        {
+          "cancelTimer": "payTimer"
+        }
+      ]
+    },
+    {
+      "id": "retry",
+      "label": "Retry",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If no confirmation arrives within 3 ticks, the checkout service may retry the request once or stop.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "client",
+      "trigger": {
+        "on": "timeout",
+        "timer": "payTimer"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "phase"
+              },
+              {
+                "lit": "waiting"
+              }
+            ]
+          },
+          {
+            "op": "lt",
+            "args": [
+              {
+                "var": "attempts"
+              },
+              {
+                "lit": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "attempts",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "attempts"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "send": "pay"
+        },
+        {
+          "startTimer": "payTimer",
+          "after": {
+            "param": "retryTimeout"
+          }
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "label": "Stop",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If no confirmation arrives within 3 ticks, the checkout service may retry the request once or stop.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "client",
+      "trigger": {
+        "on": "timeout",
+        "timer": "payTimer"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "phase"
+          },
+          {
+            "lit": "waiting"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "phase",
+          "to": {
+            "lit": "stopped"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dedupe",
+      "label": "Recognise a repeated request",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The payment provider remembers each payment request and does not charge the same request twice.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "provider",
+      "trigger": {
+        "on": "receive",
+        "message": "pay"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "seenAt"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "ok"
+        }
+      ]
+    },
+    {
+      "id": "forget",
+      "label": "Forget the request",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The payment provider may forget a request once the key retention period has passed.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "provider",
+      "trigger": {
+        "on": "env"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ge",
+            "args": [
+              {
+                "var": "seenAt"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "op": "sub",
+                "args": [
+                  {
+                    "now": true
+                  },
+                  {
+                    "var": "seenAt"
+                  }
+                ]
+              },
+              {
+                "param": "keyRetention"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "seenAt",
+          "to": {
+            "lit": -1
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "onTimeout",
+      "label": "On timeout: retry or stop?",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If no confirmation arrives within 3 ticks, the checkout service may retry the request once or stop.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "client",
+      "options": [
+        "retry",
+        "stop"
+      ],
+      "policy": {
+        "kind": "rules",
+        "rules": [
+          {
+            "when": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "phase"
+                    },
+                    {
+                      "lit": "waiting"
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "attempts"
+                    },
+                    {
+                      "lit": 1
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "charges"
+                    },
+                    {
+                      "lit": 0
+                    }
+                  ]
+                }
+              ]
+            },
+            "choose": "retry"
+          },
+          {
+            "when": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "phase"
+                    },
+                    {
+                      "lit": "waiting"
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "attempts"
+                    },
+                    {
+                      "lit": 1
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "charges"
+                    },
+                    {
+                      "lit": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            "choose": "stop"
+          }
+        ]
+      }
+    }
+  ],
+  "faults": {
+    "budget": 1,
+    "lose": [
+      "pay",
+      "ok"
+    ],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "oneCharge",
+      "label": "At most one charge",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A customer must never be charged more than once.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "le",
+        "args": [
+          {
+            "var": "charges"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "paid",
+      "label": "The order is charged by the deadline",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Every order must be charged by tick 8.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "charges"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "by": 8
+    }
+  ]
+}

@@ -1,0 +1,548 @@
+{
+  "verdict": "HOLDS",
+  "requirement": "",
+  "reason": "The old reader can see only legacy frames because the meter switches on a notice sent from the installed new build. The new reader also accepts delayed legacy frames. The notice arrives by tick 3 even if copied, so the tick 4 frame is compact. All three frames arrive exactly once by tick 6.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-09",
+    "title": "Enabling compact frames on the metering stream",
+    "horizon": 6,
+    "params": [],
+    "actors": [
+      {
+        "id": "meter",
+        "label": "Meter",
+        "status": "confirmed"
+      },
+      {
+        "id": "archive",
+        "label": "Archive reader",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "compact",
+        "label": "Compact encoding enabled",
+        "status": "confirmed",
+        "scope": "meter",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "sent",
+        "label": "Readings sent",
+        "status": "confirmed",
+        "scope": "meter",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 3
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "upgraded",
+        "label": "New reader installed",
+        "status": "confirmed",
+        "scope": "archive",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "stored",
+        "label": "Readings in archive",
+        "status": "confirmed",
+        "scope": "archive",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 3
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "hasCompact",
+        "label": "Compact reading stored",
+        "status": "confirmed",
+        "scope": "archive",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "discarded",
+        "label": "Unsupported frames",
+        "status": "confirmed",
+        "scope": "archive",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 3
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "notice",
+        "label": "Readiness notice",
+        "status": "confirmed",
+        "from": "archive",
+        "to": "meter",
+        "fields": [],
+        "maxDelay": {
+          "lit": 2
+        }
+      },
+      {
+        "id": "frame",
+        "label": "Meter reading",
+        "status": "confirmed",
+        "from": "meter",
+        "to": "archive",
+        "fields": [
+          {
+            "name": "compact",
+            "type": {
+              "kind": "bool"
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 2
+        }
+      }
+    ],
+    "timers": [],
+    "transitions": [
+      {
+        "id": "upgrade",
+        "label": "Install dual reader and report readiness",
+        "status": "confirmed",
+        "actor": "archive",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "upgraded"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "upgraded",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "notice"
+          }
+        ]
+      },
+      {
+        "id": "switchEncoder",
+        "label": "Enable compact frames",
+        "status": "confirmed",
+        "actor": "meter",
+        "trigger": {
+          "on": "receive",
+          "message": "notice"
+        },
+        "guard": {
+          "op": "not",
+          "args": [
+            {
+              "var": "compact"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "compact",
+            "to": {
+              "lit": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "first",
+        "label": "Send reading at tick 0",
+        "status": "confirmed",
+        "actor": "meter",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 0
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "sent"
+                },
+                {
+                  "lit": 0
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "sent",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "sent"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "frame",
+            "fields": {
+              "compact": {
+                "var": "compact"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "second",
+        "label": "Send reading at tick 2",
+        "status": "confirmed",
+        "actor": "meter",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 2
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "sent"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "sent",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "sent"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "frame",
+            "fields": {
+              "compact": {
+                "var": "compact"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "third",
+        "label": "Send reading at tick 4",
+        "status": "confirmed",
+        "actor": "meter",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 4
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "sent"
+                },
+                {
+                  "lit": 2
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "sent",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "sent"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "frame",
+            "fields": {
+              "compact": {
+                "var": "compact"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "append",
+        "label": "Store a supported frame",
+        "status": "confirmed",
+        "actor": "archive",
+        "trigger": {
+          "on": "receive",
+          "message": "frame"
+        },
+        "guard": {
+          "op": "or",
+          "args": [
+            {
+              "op": "not",
+              "args": [
+                {
+                  "field": "compact"
+                }
+              ]
+            },
+            {
+              "var": "upgraded"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "stored",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "stored"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "set": "hasCompact",
+            "to": {
+              "op": "or",
+              "args": [
+                {
+                  "var": "hasCompact"
+                },
+                {
+                  "field": "compact"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "reject",
+        "label": "Discard an unsupported frame",
+        "status": "confirmed",
+        "actor": "archive",
+        "trigger": {
+          "on": "receive",
+          "message": "frame"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "field": "compact"
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "upgraded"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "discarded",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "discarded"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 1,
+      "lose": [],
+      "duplicate": [
+        "notice"
+      ],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "compatible",
+        "label": "The archive reader must never discard a reading for an unsupported format.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "discarded"
+            },
+            {
+              "lit": 0
+            }
+          ]
+        }
+      },
+      {
+        "id": "archived",
+        "label": "By the end of tick 6 the archive must contain all three readings including at least one compact frame.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 6,
+        "predicate": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "stored"
+                },
+                {
+                  "lit": 3
+                }
+              ]
+            },
+            {
+              "var": "hasCompact"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

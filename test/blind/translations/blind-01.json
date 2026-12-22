@@ -1,0 +1,475 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-01",
+  "title": "Indexing a podcast transcript",
+  "horizon": 2,
+  "params": [],
+  "actors": [
+    {
+      "id": "transcriber",
+      "label": "Transcription service",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the transcription service commits the text and a pending outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The transcription service does no further work after commit.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "feeder",
+      "label": "Feeder",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The feeder watches the table.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The feeder sees only the outbox and its local job.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "label": "Search worker",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The search worker builds the index on each delivery, in the same step as receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Search sees requests and its own index, and sends no acknowledgement.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "transcript",
+      "label": "Transcript committed",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the start there is no transcript or index for this episode and the outbox is empty.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 0 the transcription service commits the text and a pending outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "transcriber",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "outboxRow",
+      "label": "Outbox row",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the start there is no transcript or index for this episode and the outbox is empty.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 0 the transcription service commits the text and a pending outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "As soon as the row is there, it runs DELETE RETURNING and keeps the returned job in memory.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The feeder sees only the outbox and its local job.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "empty",
+          "pending"
+        ]
+      },
+      "init": "empty",
+      "readers": [
+        "feeder"
+      ],
+      "writers": [
+        "transcriber",
+        "feeder"
+      ],
+      "durable": true
+    },
+    {
+      "id": "job",
+      "label": "Job held in memory",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "As soon as the row is there, it runs DELETE RETURNING and keeps the returned job in memory.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It immediately takes a second step to send a build request and clear its in-memory job.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It restarts in that tick with empty memory and resumes watching the durable table.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The feeder sees only the outbox and its local job.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "feeder",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": false
+    },
+    {
+      "id": "builds",
+      "label": "Index builds",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the start there is no transcript or index for this episode and the outbox is empty.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The search worker builds the index on each delivery, in the same step as receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Search sees requests and its own index, and sends no acknowledgement.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "search",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "buildRequest",
+      "label": "Build request",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It immediately takes a second step to send a build request and clear its in-memory job.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each request arrives within 2 ticks, including the possibility of immediate delivery.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A crash leaves sent requests in transit.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There is no loss, duplication, pause or other failure.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "feeder",
+      "to": "search",
+      "fields": [],
+      "maxDelay": {
+        "lit": 2
+      }
+    }
+  ],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "commit",
+      "label": "Commit the text and the outbox row",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the transcription service commits the text and a pending outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The transcription service does no further work after commit.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "transcriber",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "not",
+        "args": [
+          {
+            "var": "transcript"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "transcript",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "set": "outboxRow",
+          "to": {
+            "lit": "pending"
+          }
+        }
+      ]
+    },
+    {
+      "id": "take",
+      "label": "DELETE RETURNING the row into memory",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The feeder watches the table.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "As soon as the row is there, it runs DELETE RETURNING and keeps the returned job in memory.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It restarts in that tick with empty memory and resumes watching the durable table.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "feeder",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "outboxRow"
+              },
+              {
+                "lit": "pending"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "job"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "outboxRow",
+          "to": {
+            "lit": "empty"
+          }
+        },
+        {
+          "set": "job",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "sendBuild",
+      "label": "Send the build request and clear the job",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It immediately takes a second step to send a build request and clear its in-memory job.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "feeder",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "var": "job"
+      },
+      "effects": [
+        {
+          "send": "buildRequest"
+        },
+        {
+          "set": "job",
+          "to": {
+            "lit": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "buildIndex",
+      "label": "Build the index",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The search worker builds the index on each delivery, in the same step as receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "search",
+      "trigger": {
+        "on": "receive",
+        "message": "buildRequest"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "builds",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "builds"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 1,
+    "lose": [],
+    "duplicate": [],
+    "crash": [
+      "feeder"
+    ],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "buildOnce",
+      "label": "Index built at most once",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Search must build the episode index at most once.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "le",
+        "args": [
+          {
+            "var": "builds"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "searchable",
+      "label": "Episode searchable by the end of tick 2",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The episode must be searchable by the end of tick 2.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The indexing window runs from tick 0 through tick 2.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "builds"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "by": 2
+    }
+  ]
+}

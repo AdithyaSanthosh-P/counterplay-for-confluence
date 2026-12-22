@@ -1,0 +1,794 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-13",
+  "title": "Negative lookups for invitation links",
+  "horizon": 5,
+  "params": [
+    {
+      "id": "ttl",
+      "label": "Cache expiry (ticks)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "After either kind of lookup it sets the entry’s expiry timer to 3 ticks from that lookup, replacing the previous timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 3
+    }
+  ],
+  "actors": [
+    {
+      "id": "directory",
+      "label": "Directory (organizer publishes)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The organizer publishes the link at tick 1.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In one transaction the directory creates the permanent entry and sends a purge to the link service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The directory cannot see the cache.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "linkService",
+      "label": "Link service",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The link service caches both Found and Missing answers.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The link service consults the directory only on a miss and records the guest’s response when it serves the request.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "entry",
+      "label": "Directory entry exists",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 its cache is empty and the directory has no entry.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In one transaction the directory creates the permanent entry and sends a purge to the link service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "directory",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [
+        "linkService"
+      ],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "cache",
+      "label": "Cached answer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The link service caches both Found and Missing answers.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 0 its cache is empty and the directory has no entry.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On a miss it reads the directory synchronously, caches the result and uses it.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Expiry or receipt of a purge drops the entry and cancels any running timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "linkService",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "found",
+          "missing"
+        ]
+      },
+      "init": "none",
+      "note": "'none' means the cache holds no entry.",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "served",
+      "label": "Requests served",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Preview requests arrive at ticks 0 and 2.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A guest opens the same link at tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The scheduled requests always happen.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "linkService",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 3
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "lastAnswer",
+      "label": "Answer given to the last request",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On a hit it uses the cached answer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On a miss it reads the directory synchronously, caches the result and uses it.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "linkService",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "found",
+          "missing"
+        ]
+      },
+      "init": "none",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "guestAnswer",
+      "label": "Guest's response",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The link service consults the directory only on a miss and records the guest’s response when it serves the request.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "linkService",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "found",
+          "missing"
+        ]
+      },
+      "init": "none",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "purge",
+      "label": "Purge",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "In one transaction the directory creates the permanent entry and sends a purge to the link service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A purge takes 0 or 1 tick and may be lost once.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A request, purge and expiry in the same tick can run in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "No message is duplicated and there are no crashes, pauses, retries or other losses.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "directory",
+      "to": "linkService",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [
+    {
+      "id": "expiryTimer",
+      "label": "Entry expiry timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "After either kind of lookup it sets the entry’s expiry timer to 3 ticks from that lookup, replacing the previous timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "linkService"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "publishLink",
+      "label": "Create the permanent entry and send a purge",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The organizer publishes the link at tick 1.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "In one transaction the directory creates the permanent entry and sends a purge to the link service.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "directory",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "entry"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "entry",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "send": "purge"
+        }
+      ]
+    },
+    {
+      "id": "serveHit",
+      "label": "Hit: use the cached answer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The link service handles each request atomically.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On a hit it uses the cached answer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "After either kind of lookup it sets the entry’s expiry timer to 3 ticks from that lookup, replacing the previous timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Preview requests arrive at ticks 0 and 2.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A guest opens the same link at tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A request, purge and expiry in the same tick can run in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "linkService",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "lt",
+                "args": [
+                  {
+                    "var": "served"
+                  },
+                  {
+                    "lit": 3
+                  }
+                ]
+              },
+              {
+                "op": "ge",
+                "args": [
+                  {
+                    "now": true
+                  },
+                  {
+                    "op": "add",
+                    "args": [
+                      {
+                        "var": "served"
+                      },
+                      {
+                        "var": "served"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "cache"
+              },
+              {
+                "lit": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "lastAnswer",
+          "to": {
+            "var": "cache"
+          }
+        },
+        {
+          "set": "guestAnswer",
+          "to": {
+            "op": "ite",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "served"
+                  },
+                  {
+                    "lit": 2
+                  }
+                ]
+              },
+              {
+                "var": "cache"
+              },
+              {
+                "var": "guestAnswer"
+              }
+            ]
+          }
+        },
+        {
+          "set": "served",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "served"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "startTimer": "expiryTimer",
+          "after": {
+            "param": "ttl"
+          }
+        }
+      ]
+    },
+    {
+      "id": "serveMiss",
+      "label": "Miss: read the directory, cache the result and use it",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The link service handles each request atomically.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "On a miss it reads the directory synchronously, caches the result and uses it.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "After either kind of lookup it sets the entry’s expiry timer to 3 ticks from that lookup, replacing the previous timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Preview requests arrive at ticks 0 and 2.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A guest opens the same link at tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A request, purge and expiry in the same tick can run in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "linkService",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "lt",
+                "args": [
+                  {
+                    "var": "served"
+                  },
+                  {
+                    "lit": 3
+                  }
+                ]
+              },
+              {
+                "op": "ge",
+                "args": [
+                  {
+                    "now": true
+                  },
+                  {
+                    "op": "add",
+                    "args": [
+                      {
+                        "var": "served"
+                      },
+                      {
+                        "var": "served"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "cache"
+              },
+              {
+                "lit": "none"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "cache",
+          "to": {
+            "op": "ite",
+            "args": [
+              {
+                "var": "entry"
+              },
+              {
+                "lit": "found"
+              },
+              {
+                "lit": "missing"
+              }
+            ]
+          }
+        },
+        {
+          "set": "lastAnswer",
+          "to": {
+            "op": "ite",
+            "args": [
+              {
+                "var": "entry"
+              },
+              {
+                "lit": "found"
+              },
+              {
+                "lit": "missing"
+              }
+            ]
+          }
+        },
+        {
+          "set": "guestAnswer",
+          "to": {
+            "op": "ite",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "served"
+                  },
+                  {
+                    "lit": 2
+                  }
+                ]
+              },
+              {
+                "op": "ite",
+                "args": [
+                  {
+                    "var": "entry"
+                  },
+                  {
+                    "lit": "found"
+                  },
+                  {
+                    "lit": "missing"
+                  }
+                ]
+              },
+              {
+                "var": "guestAnswer"
+              }
+            ]
+          }
+        },
+        {
+          "set": "served",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "served"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "startTimer": "expiryTimer",
+          "after": {
+            "param": "ttl"
+          }
+        }
+      ]
+    },
+    {
+      "id": "expire",
+      "label": "Expiry drops the entry",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Expiry or receipt of a purge drops the entry and cancels any running timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "linkService",
+      "trigger": {
+        "on": "timeout",
+        "timer": "expiryTimer"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "cache",
+          "to": {
+            "lit": "none"
+          }
+        }
+      ]
+    },
+    {
+      "id": "applyPurge",
+      "label": "Purge drops the entry and cancels the timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Expiry or receipt of a purge drops the entry and cancels any running timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "linkService",
+      "trigger": {
+        "on": "receive",
+        "message": "purge"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "cache",
+          "to": {
+            "lit": "none"
+          }
+        },
+        {
+          "cancelTimer": "expiryTimer"
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 1,
+    "lose": [
+      "purge"
+    ],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "noEarlyFound",
+      "label": "Never Found before publication",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "A preview or guest must never receive Found before publication.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Before an organizer publishes a link, previews often request it several times.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "lastAnswer"
+              },
+              {
+                "lit": "found"
+              }
+            ]
+          },
+          {
+            "var": "entry"
+          }
+        ]
+      }
+    },
+    {
+      "id": "guestGetsFound",
+      "label": "The guest at tick 4 receives Found",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The guest opening the link at tick 4 must receive Found.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "We’ll track the link through tick 5.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "guestAnswer"
+          },
+          {
+            "lit": "found"
+          }
+        ]
+      },
+      "by": 4
+    }
+  ]
+}

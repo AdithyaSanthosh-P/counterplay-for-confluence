@@ -1,0 +1,1131 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-11",
+  "title": "Settling a two-author royalty batch",
+  "horizon": 5,
+  "params": [
+    {
+      "id": "batchTimeout",
+      "label": "Batch timer (ticks)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the batch runner sends one instruction to payroll and one queued instruction to the guest payout gateway, starts a 3-tick timer and begins counting receipts from zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 3
+    }
+  ],
+  "actors": [
+    {
+      "id": "runner",
+      "label": "Batch runner",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the batch runner sends one instruction to payroll and one queued instruction to the guest payout gateway, starts a 3-tick timer and begins counting receipts from zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The runner retains only the receipt count and its dispatch state.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It has no balance lookup.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Neither a crash nor a pause is in scope.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "payroll",
+      "label": "Payroll",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Payroll credits the staff share on first delivery and returns a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each payment system sees only its own ledger and incoming instructions.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "gateway",
+      "label": "Guest payout gateway",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The gateway handles both queued and direct instructions for the guest.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each payment system sees only its own ledger and incoming instructions.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "dispatch",
+      "label": "Dispatch state",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the batch runner sends one instruction to payroll and one queued instruction to the guest payout gateway, starts a 3-tick timer and begins counting receipts from zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The runner adds one to its count for each receipt until the count reaches two, then closes the batch and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "If the timer fires with fewer than two receipts, it resends both instructions once over direct connections and sets no further timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The runner retains only the receipt count and its dispatch state.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "runner",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "notSent",
+          "sent",
+          "resent",
+          "closed"
+        ]
+      },
+      "init": "notSent",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "receipts",
+      "label": "Receipt count",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the batch runner sends one instruction to payroll and one queued instruction to the guest payout gateway, starts a 3-tick timer and begins counting receipts from zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The runner adds one to its count for each receipt until the count reaches two, then closes the batch and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The runner retains only the receipt count and its dispatch state.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "runner",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "staffBalance",
+      "label": "Staff author shares",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The publisher owes one share each to a staff author and a guest author.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Both balances start at zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Payroll credits the staff share on first delivery and returns a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "payroll",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "guestBalance",
+      "label": "Guest author shares",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The publisher owes one share each to a staff author and a guest author.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Both balances start at zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It posts the share only if the batch has no guest posting yet and returns a receipt in either case.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "gateway",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "payrollInstruction",
+      "label": "Payroll instruction",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the batch runner sends one instruction to payroll and one queued instruction to the guest payout gateway, starts a 3-tick timer and begins counting receipts from zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "If the timer fires with fewer than two receipts, it resends both instructions once over direct connections and sets no further timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "All instructions and receipts take 0 or 1 tick, in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "No other messages can be lost or copied.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "runner",
+      "to": "payroll",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "queuedGuest",
+      "label": "Queued guest instruction",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the batch runner sends one instruction to payroll and one queued instruction to the guest payout gateway, starts a 3-tick timer and begins counting receipts from zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "All instructions and receipts take 0 or 1 tick, in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Allow up to two faults total.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each fault either drops the initial queued guest instruction or makes one extra copy of an in-flight payroll receipt, with the original deadline.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "runner",
+      "to": "gateway",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "directGuest",
+      "label": "Direct guest instruction",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If the timer fires with fewer than two receipts, it resends both instructions once over direct connections and sets no further timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "All instructions and receipts take 0 or 1 tick, in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "No other messages can be lost or copied.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "runner",
+      "to": "gateway",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "payrollReceipt",
+      "label": "Payroll receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Payroll credits the staff share on first delivery and returns a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "All instructions and receipts take 0 or 1 tick, in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Allow up to two faults total.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each fault either drops the initial queued guest instruction or makes one extra copy of an in-flight payroll receipt, with the original deadline.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "payroll",
+      "to": "runner",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    },
+    {
+      "id": "guestReceipt",
+      "label": "Guest receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It posts the share only if the batch has no guest posting yet and returns a receipt in either case.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "All instructions and receipts take 0 or 1 tick, in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "No other messages can be lost or copied.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "gateway",
+      "to": "runner",
+      "fields": [],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [
+    {
+      "id": "batchTimer",
+      "label": "Batch timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the batch runner sends one instruction to payroll and one queued instruction to the guest payout gateway, starts a 3-tick timer and begins counting receipts from zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "runner"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "dispatchBatch",
+      "label": "Send both instructions and start the timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the batch runner sends one instruction to payroll and one queued instruction to the guest payout gateway, starts a 3-tick timer and begins counting receipts from zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "runner",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "dispatch"
+          },
+          {
+            "lit": "notSent"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "payrollInstruction"
+        },
+        {
+          "send": "queuedGuest"
+        },
+        {
+          "startTimer": "batchTimer",
+          "after": {
+            "param": "batchTimeout"
+          }
+        },
+        {
+          "set": "receipts",
+          "to": {
+            "lit": 0
+          }
+        },
+        {
+          "set": "dispatch",
+          "to": {
+            "lit": "sent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "countPayroll",
+      "label": "Count the payroll receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The runner adds one to its count for each receipt until the count reaches two, then closes the batch and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "runner",
+      "trigger": {
+        "on": "receive",
+        "message": "payrollReceipt"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "dispatch"
+              },
+              {
+                "lit": "closed"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "receipts"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "receipts",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "receipts"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "closePayroll",
+      "label": "Count the payroll receipt, close the batch and cancel the timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The runner adds one to its count for each receipt until the count reaches two, then closes the batch and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "runner",
+      "trigger": {
+        "on": "receive",
+        "message": "payrollReceipt"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "dispatch"
+              },
+              {
+                "lit": "closed"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "receipts"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "receipts",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "receipts"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "set": "dispatch",
+          "to": {
+            "lit": "closed"
+          }
+        },
+        {
+          "cancelTimer": "batchTimer"
+        }
+      ]
+    },
+    {
+      "id": "countGuest",
+      "label": "Count the guest receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The runner adds one to its count for each receipt until the count reaches two, then closes the batch and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "runner",
+      "trigger": {
+        "on": "receive",
+        "message": "guestReceipt"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "dispatch"
+              },
+              {
+                "lit": "closed"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "receipts"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "receipts",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "receipts"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "closeGuest",
+      "label": "Count the guest receipt, close the batch and cancel the timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The runner adds one to its count for each receipt until the count reaches two, then closes the batch and cancels the timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "runner",
+      "trigger": {
+        "on": "receive",
+        "message": "guestReceipt"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "dispatch"
+              },
+              {
+                "lit": "closed"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "receipts"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "receipts",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "receipts"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "set": "dispatch",
+          "to": {
+            "lit": "closed"
+          }
+        },
+        {
+          "cancelTimer": "batchTimer"
+        }
+      ]
+    },
+    {
+      "id": "resendBoth",
+      "label": "Resend both instructions directly, no further timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "If the timer fires with fewer than two receipts, it resends both instructions once over direct connections and sets no further timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "runner",
+      "trigger": {
+        "on": "timeout",
+        "timer": "batchTimer"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "dispatch"
+              },
+              {
+                "lit": "sent"
+              }
+            ]
+          },
+          {
+            "op": "lt",
+            "args": [
+              {
+                "var": "receipts"
+              },
+              {
+                "lit": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "payrollInstruction"
+        },
+        {
+          "send": "directGuest"
+        },
+        {
+          "set": "dispatch",
+          "to": {
+            "lit": "resent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "creditStaff",
+      "label": "Credit the staff share and return a receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Payroll credits the staff share on first delivery and returns a receipt.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each handler posts and replies in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "payroll",
+      "trigger": {
+        "on": "receive",
+        "message": "payrollInstruction"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "staffBalance"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "staffBalance",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "staffBalance"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "send": "payrollReceipt"
+        }
+      ]
+    },
+    {
+      "id": "replyStaff",
+      "label": "Repeat: reply without crediting",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It checks the batch on repeats and replies without crediting again.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "payroll",
+      "trigger": {
+        "on": "receive",
+        "message": "payrollInstruction"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "staffBalance"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "payrollReceipt"
+        }
+      ]
+    },
+    {
+      "id": "postGuestQueued",
+      "label": "Post the guest share (queued instruction) and return a receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The gateway handles both queued and direct instructions for the guest.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It posts the share only if the batch has no guest posting yet and returns a receipt in either case.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each handler posts and replies in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "gateway",
+      "trigger": {
+        "on": "receive",
+        "message": "queuedGuest"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "guestBalance"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "guestBalance",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "guestBalance"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "send": "guestReceipt"
+        }
+      ]
+    },
+    {
+      "id": "replyGuestQueued",
+      "label": "Already posted (queued instruction): return a receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It posts the share only if the batch has no guest posting yet and returns a receipt in either case.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "gateway",
+      "trigger": {
+        "on": "receive",
+        "message": "queuedGuest"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "guestBalance"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "guestReceipt"
+        }
+      ]
+    },
+    {
+      "id": "postGuestDirect",
+      "label": "Post the guest share (direct instruction) and return a receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The gateway handles both queued and direct instructions for the guest.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It posts the share only if the batch has no guest posting yet and returns a receipt in either case.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each handler posts and replies in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "gateway",
+      "trigger": {
+        "on": "receive",
+        "message": "directGuest"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "guestBalance"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "guestBalance",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "guestBalance"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "send": "guestReceipt"
+        }
+      ]
+    },
+    {
+      "id": "replyGuestDirect",
+      "label": "Already posted (direct instruction): return a receipt",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "It posts the share only if the batch has no guest posting yet and returns a receipt in either case.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "gateway",
+      "trigger": {
+        "on": "receive",
+        "message": "directGuest"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "guestBalance"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "guestReceipt"
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 2,
+    "lose": [
+      "queuedGuest"
+    ],
+    "duplicate": [
+      "payrollReceipt"
+    ],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "oneShareEach",
+      "label": "No author receives more than one share",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Neither author may receive more than one share from this batch.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "and",
+        "args": [
+          {
+            "op": "le",
+            "args": [
+              {
+                "var": "staffBalance"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          },
+          {
+            "op": "le",
+            "args": [
+              {
+                "var": "guestBalance"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "bothPaid",
+      "label": "Both authors have their share by the end of tick 5",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Both authors must have their share by the end of tick 5.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "We’ll follow both postings through tick 5.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ge",
+            "args": [
+              {
+                "var": "staffBalance"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "var": "guestBalance"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "by": 5
+    }
+  ]
+}

@@ -1,0 +1,393 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "Once the day tile is on display the night tile must never replace it.",
+  "reason": "Admit the compressed tile at tick 1 and start its two-tick timer. At tick 2 the day tile arrives, advances the fencing counter to 2 and goes on display. At tick 3 the earlier admission still lets the decompression callback replace the day tile with the night tile.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-08",
+    "title": "Publishing map tiles across a lease change",
+    "horizon": 5,
+    "params": [],
+    "actors": [
+      {
+        "id": "night",
+        "label": "Night renderer",
+        "status": "confirmed"
+      },
+      {
+        "id": "day",
+        "label": "Day renderer",
+        "status": "confirmed"
+      },
+      {
+        "id": "server",
+        "label": "Tile server",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "compressedSent",
+        "label": "Compressed tile sent",
+        "status": "confirmed",
+        "scope": "night",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "readySent",
+        "label": "Display-ready tile sent",
+        "status": "confirmed",
+        "scope": "day",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "highTicket",
+        "label": "Highest admitted ticket",
+        "status": "confirmed",
+        "scope": "server",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 2
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "display",
+        "label": "Tile on display",
+        "status": "confirmed",
+        "scope": "server",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "empty",
+            "night",
+            "day"
+          ]
+        },
+        "init": "empty",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "dayInstalled",
+        "label": "Day tile has been displayed",
+        "status": "confirmed",
+        "scope": "server",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "compressed",
+        "label": "Compressed tile",
+        "status": "confirmed",
+        "from": "night",
+        "to": "server",
+        "fields": [
+          {
+            "name": "ticket",
+            "type": {
+              "kind": "int",
+              "min": 1,
+              "max": 2
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 3
+        }
+      },
+      {
+        "id": "ready",
+        "label": "Display-ready tile",
+        "status": "confirmed",
+        "from": "day",
+        "to": "server",
+        "fields": [
+          {
+            "name": "ticket",
+            "type": {
+              "kind": "int",
+              "min": 1,
+              "max": 2
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 1
+        }
+      }
+    ],
+    "timers": [
+      {
+        "id": "decode",
+        "label": "Decompression timer",
+        "status": "confirmed",
+        "actor": "server"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "sendNight",
+        "label": "Submit under first lease",
+        "status": "confirmed",
+        "actor": "night",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "not",
+          "args": [
+            {
+              "var": "compressedSent"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "compressedSent",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "compressed",
+            "fields": {
+              "ticket": {
+                "lit": 1
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "sendDay",
+        "label": "Submit under second lease",
+        "status": "confirmed",
+        "actor": "day",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 2
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "readySent"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "readySent",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "ready",
+            "fields": {
+              "ticket": {
+                "lit": 2
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "admit",
+        "label": "Admit for decompression",
+        "status": "confirmed",
+        "actor": "server",
+        "trigger": {
+          "on": "receive",
+          "message": "compressed"
+        },
+        "guard": {
+          "op": "ge",
+          "args": [
+            {
+              "field": "ticket"
+            },
+            {
+              "var": "highTicket"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "highTicket",
+            "to": {
+              "field": "ticket"
+            }
+          },
+          {
+            "startTimer": "decode",
+            "after": {
+              "lit": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "install",
+        "label": "Admit and install day tile",
+        "status": "confirmed",
+        "actor": "server",
+        "trigger": {
+          "on": "receive",
+          "message": "ready"
+        },
+        "guard": {
+          "op": "ge",
+          "args": [
+            {
+              "field": "ticket"
+            },
+            {
+              "var": "highTicket"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "highTicket",
+            "to": {
+              "field": "ticket"
+            }
+          },
+          {
+            "set": "display",
+            "to": {
+              "lit": "day"
+            }
+          },
+          {
+            "set": "dayInstalled",
+            "to": {
+              "lit": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "finish",
+        "label": "Install decoded tile",
+        "status": "confirmed",
+        "actor": "server",
+        "trigger": {
+          "on": "timeout",
+          "timer": "decode"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "display",
+            "to": {
+              "lit": "night"
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 0,
+      "lose": [],
+      "duplicate": [],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "displayOrder",
+        "label": "Once the day tile is on display the night tile must never replace it.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "or",
+          "args": [
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "dayInstalled"
+                }
+              ]
+            },
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "var": "display"
+                },
+                {
+                  "lit": "night"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "populated",
+        "label": "The display must contain a tile by the end of tick 3.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 3,
+        "predicate": {
+          "op": "ne",
+          "args": [
+            {
+              "var": "display"
+            },
+            {
+              "lit": "empty"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

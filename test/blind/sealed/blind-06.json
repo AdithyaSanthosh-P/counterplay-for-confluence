@@ -1,0 +1,455 @@
+{
+  "verdict": "HOLDS",
+  "requirement": "",
+  "reason": "Only the first delivered target adds seven credits. The same transaction raises the recorded total to ten, so every subsequent request adds zero, including a send racing a receipt. The desk stops early only on evidence of a delivery. Otherwise it sends at ticks 0, 2 and 4, and two losses cannot prevent at least one delivery by tick 5.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-06",
+    "title": "Returning the balance of a studio deposit",
+    "horizon": 6,
+    "params": [],
+    "actors": [
+      {
+        "id": "desk",
+        "label": "Cancellation desk",
+        "status": "confirmed"
+      },
+      {
+        "id": "wallet",
+        "label": "Customer wallet",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "attempts",
+        "label": "Refund requests sent",
+        "status": "confirmed",
+        "scope": "desk",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 3
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "closed",
+        "label": "Receipt recorded",
+        "status": "confirmed",
+        "scope": "desk",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "recorded",
+        "label": "Refund total for booking",
+        "status": "confirmed",
+        "scope": "wallet",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 10
+        },
+        "init": 3,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "credited",
+        "label": "Credits received from booking",
+        "status": "confirmed",
+        "scope": "wallet",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 16
+        },
+        "init": 3,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "refund",
+        "label": "Refund to target",
+        "status": "confirmed",
+        "from": "desk",
+        "to": "wallet",
+        "fields": [
+          {
+            "name": "target",
+            "type": {
+              "kind": "int",
+              "min": 0,
+              "max": 10
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "receipt",
+        "label": "Refund receipt",
+        "status": "confirmed",
+        "from": "wallet",
+        "to": "desk",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      }
+    ],
+    "timers": [
+      {
+        "id": "retry",
+        "label": "Receipt timer",
+        "status": "confirmed",
+        "actor": "desk"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "open",
+        "label": "Request cancellation refund",
+        "status": "confirmed",
+        "actor": "desk",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "attempts"
+            },
+            {
+              "lit": 0
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "attempts",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "attempts"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "refund",
+            "fields": {
+              "target": {
+                "lit": 10
+              }
+            }
+          },
+          {
+            "startTimer": "retry",
+            "after": {
+              "lit": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "repeat",
+        "label": "Repeat and restart wait",
+        "status": "confirmed",
+        "actor": "desk",
+        "trigger": {
+          "on": "timeout",
+          "timer": "retry"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "attempts"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "closed"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "attempts",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "attempts"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "refund",
+            "fields": {
+              "target": {
+                "lit": 10
+              }
+            }
+          },
+          {
+            "startTimer": "retry",
+            "after": {
+              "lit": 2
+            }
+          }
+        ]
+      },
+      {
+        "id": "last",
+        "label": "Send final refund request",
+        "status": "confirmed",
+        "actor": "desk",
+        "trigger": {
+          "on": "timeout",
+          "timer": "retry"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "attempts"
+                },
+                {
+                  "lit": 2
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "closed"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "attempts",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "attempts"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "refund",
+            "fields": {
+              "target": {
+                "lit": 10
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "post",
+        "label": "Credit difference and acknowledge",
+        "status": "confirmed",
+        "actor": "wallet",
+        "trigger": {
+          "on": "receive",
+          "message": "refund"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "credited",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "credited"
+                },
+                {
+                  "op": "max",
+                  "args": [
+                    {
+                      "lit": 0
+                    },
+                    {
+                      "op": "sub",
+                      "args": [
+                        {
+                          "field": "target"
+                        },
+                        {
+                          "var": "recorded"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "set": "recorded",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "recorded"
+                },
+                {
+                  "op": "max",
+                  "args": [
+                    {
+                      "lit": 0
+                    },
+                    {
+                      "op": "sub",
+                      "args": [
+                        {
+                          "field": "target"
+                        },
+                        {
+                          "var": "recorded"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "send": "receipt"
+          }
+        ]
+      },
+      {
+        "id": "close",
+        "label": "Record receipt",
+        "status": "confirmed",
+        "actor": "desk",
+        "trigger": {
+          "on": "receive",
+          "message": "receipt"
+        },
+        "guard": {
+          "op": "not",
+          "args": [
+            {
+              "var": "closed"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "closed",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "cancelTimer": "retry"
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 2,
+      "lose": [
+        "refund",
+        "receipt"
+      ],
+      "duplicate": [],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "refundLimit",
+        "label": "The customer must never receive more than ten credits in refunds for this booking.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "le",
+          "args": [
+            {
+              "var": "credited"
+            },
+            {
+              "lit": 10
+            }
+          ]
+        }
+      },
+      {
+        "id": "refundInFull",
+        "label": "By the end of tick 6 the customer must have received all ten credits.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 6,
+        "predicate": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "credited"
+            },
+            {
+              "lit": 10
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

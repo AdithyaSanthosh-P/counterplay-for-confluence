@@ -1,0 +1,206 @@
+[
+  {
+    "kind": "param",
+    "op": "add",
+    "card": {
+      "id": "keyRetention",
+      "label": "Key retention (ticks)",
+      "status": "draft",
+      "source": [
+        {
+          "quote": "The payment provider may forget a request once the key retention period has passed.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 99,
+      "domain": [
+        99,
+        2
+      ]
+    }
+  },
+  {
+    "kind": "var",
+    "op": "add",
+    "card": {
+      "id": "seenAt",
+      "label": "When the request was first seen",
+      "status": "draft",
+      "source": [
+        {
+          "quote": "The payment provider remembers each payment request and does not charge the same request twice.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "provider",
+      "type": {
+        "kind": "int",
+        "min": -1,
+        "max": 8
+      },
+      "init": -1,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  },
+  {
+    "kind": "transition",
+    "op": "replace",
+    "card": {
+      "id": "charge",
+      "label": "Charge the card",
+      "status": "draft",
+      "source": [
+        {
+          "quote": "The payment provider charges the card when a payment request arrives and replies with a confirmation.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "provider",
+      "trigger": {
+        "on": "receive",
+        "message": "pay"
+      },
+      "guard": {
+        "op": "lt",
+        "args": [
+          {
+            "var": "seenAt"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "charges",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "charges"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        },
+        {
+          "set": "seenAt",
+          "to": {
+            "now": true
+          }
+        },
+        {
+          "send": "ok"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "transition",
+    "op": "add",
+    "card": {
+      "id": "dedupe",
+      "label": "Recognise a repeated request",
+      "status": "draft",
+      "source": [
+        {
+          "quote": "The payment provider remembers each payment request and does not charge the same request twice.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "provider",
+      "trigger": {
+        "on": "receive",
+        "message": "pay"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "seenAt"
+          },
+          {
+            "lit": 0
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "ok"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "transition",
+    "op": "add",
+    "card": {
+      "id": "forget",
+      "label": "Forget the request",
+      "status": "draft",
+      "source": [
+        {
+          "quote": "The payment provider may forget a request once the key retention period has passed.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "provider",
+      "trigger": {
+        "on": "env"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "ge",
+            "args": [
+              {
+                "var": "seenAt"
+              },
+              {
+                "lit": 0
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "op": "sub",
+                "args": [
+                  {
+                    "now": true
+                  },
+                  {
+                    "var": "seenAt"
+                  }
+                ]
+              },
+              {
+                "param": "keyRetention"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "seenAt",
+          "to": {
+            "lit": -1
+          }
+        }
+      ]
+    }
+  }
+]

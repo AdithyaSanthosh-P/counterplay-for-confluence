@@ -1,0 +1,519 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "The printed price must agree with the registry, with the member rate for a member and the standard rate for a nonmember.",
+  "reason": "At tick 1 the registry can record either a renewal or a lapse and lose the refresh. In both histories the stall reaches tick 3 with the previous member entry and no refresh. Honoring the entry misprices the lapsed account. Charging the standard rate misprices the renewed account. The stall has the same observations in both histories.",
+  "noStrategy": true,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-07",
+    "title": "Member pricing at a festival stall",
+    "horizon": 4,
+    "params": [],
+    "actors": [
+      {
+        "id": "registry",
+        "label": "Festival registry",
+        "status": "confirmed"
+      },
+      {
+        "id": "stall",
+        "label": "Festival stall",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "member",
+        "label": "Active membership",
+        "status": "confirmed",
+        "scope": "registry",
+        "type": {
+          "kind": "bool"
+        },
+        "init": true,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "processed",
+        "label": "Renewal batch processed",
+        "status": "confirmed",
+        "scope": "registry",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "local",
+        "label": "Cached membership",
+        "status": "confirmed",
+        "scope": "stall",
+        "type": {
+          "kind": "bool"
+        },
+        "init": true,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "fresh",
+        "label": "Today’s status received",
+        "status": "confirmed",
+        "scope": "stall",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "price",
+        "label": "Price printed",
+        "status": "confirmed",
+        "scope": "stall",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "pending",
+            "member",
+            "standard"
+          ]
+        },
+        "init": "pending",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "refresh",
+        "label": "Membership refresh",
+        "status": "confirmed",
+        "from": "registry",
+        "to": "stall",
+        "fields": [
+          {
+            "name": "active",
+            "type": {
+              "kind": "bool"
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 1
+        }
+      }
+    ],
+    "timers": [],
+    "transitions": [
+      {
+        "id": "renew",
+        "label": "Record renewal",
+        "status": "confirmed",
+        "actor": "registry",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "processed"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "processed",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "set": "member",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "refresh",
+            "fields": {
+              "active": {
+                "lit": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "lapse",
+        "label": "Record lapse",
+        "status": "confirmed",
+        "actor": "registry",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "processed"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "processed",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "set": "member",
+            "to": {
+              "lit": false
+            }
+          },
+          {
+            "send": "refresh",
+            "fields": {
+              "active": {
+                "lit": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "store",
+        "label": "Refresh membership entry",
+        "status": "confirmed",
+        "actor": "stall",
+        "trigger": {
+          "on": "receive",
+          "message": "refresh"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "local",
+            "to": {
+              "field": "active"
+            }
+          },
+          {
+            "set": "fresh",
+            "to": {
+              "lit": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "useRefresh",
+        "label": "Price from today’s entry",
+        "status": "confirmed",
+        "actor": "stall",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "and",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "now": true
+                    },
+                    {
+                      "lit": 3
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "price"
+                    },
+                    {
+                      "lit": "pending"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "var": "fresh"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "price",
+            "to": {
+              "op": "ite",
+              "args": [
+                {
+                  "var": "local"
+                },
+                {
+                  "lit": "member"
+                },
+                {
+                  "lit": "standard"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "honor",
+        "label": "Honor previous membership",
+        "status": "confirmed",
+        "actor": "stall",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "and",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "now": true
+                    },
+                    {
+                      "lit": 3
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "price"
+                    },
+                    {
+                      "lit": "pending"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "fresh"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "price",
+            "to": {
+              "lit": "member"
+            }
+          }
+        ]
+      },
+      {
+        "id": "fullPrice",
+        "label": "Charge standard rate",
+        "status": "confirmed",
+        "actor": "stall",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "and",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "now": true
+                    },
+                    {
+                      "lit": 3
+                    }
+                  ]
+                },
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "price"
+                    },
+                    {
+                      "lit": "pending"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "fresh"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "price",
+            "to": {
+              "lit": "standard"
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "pricePolicy",
+        "label": "Price without today’s refresh",
+        "status": "confirmed",
+        "actor": "stall",
+        "options": [
+          "honor",
+          "fullPrice"
+        ]
+      }
+    ],
+    "faults": {
+      "budget": 1,
+      "lose": [
+        "refresh"
+      ],
+      "duplicate": [],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "memberRate",
+        "label": "The printed price must agree with the registry, with the member rate for a member and the standard rate for a nonmember.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "or",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "price"
+                },
+                {
+                  "lit": "pending"
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "price"
+                },
+                {
+                  "op": "ite",
+                  "args": [
+                    {
+                      "var": "member"
+                    },
+                    {
+                      "lit": "member"
+                    },
+                    {
+                      "lit": "standard"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "printed",
+        "label": "The stall must have printed a price by the end of tick 3.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 3,
+        "predicate": {
+          "op": "ne",
+          "args": [
+            {
+              "var": "price"
+            },
+            {
+              "lit": "pending"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

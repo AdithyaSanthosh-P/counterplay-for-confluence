@@ -1,0 +1,34 @@
+{
+  "model": "payment-retry-v1-adopted",
+  "result": {
+    "schema": "counterplay.result/1",
+    "engine": "counterplay-engine/0.1.0",
+    "modelHash": "17357a0868111e9d215dfae4358c91a297ba6759bb67ded203ada9214feefb46",
+    "provisional": false,
+    "diagnostics": [],
+    "stats": {
+      "states": 76,
+      "steps": 88,
+      "informationSets": 0,
+      "longestTrace": 0,
+      "ms": 0
+    },
+    "limits": {
+      "maxStates": 40000,
+      "maxInformationSets": 10000,
+      "maxMs": 5000
+    },
+    "op": "check",
+    "verdict": "HOLDS",
+    "requirements": [
+      {
+        "id": "oneCharge",
+        "status": "HOLDS"
+      },
+      {
+        "id": "paid",
+        "status": "HOLDS"
+      }
+    ]
+  }
+}

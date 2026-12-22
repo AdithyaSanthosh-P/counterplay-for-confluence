@@ -1,0 +1,524 @@
+{
+  "verdict": "HOLDS",
+  "requirement": "",
+  "reason": "Each append consumes its row in the same durable transaction, so a restart cannot repeat an append or erase an unfiled row. The adjustment is committed second and can be taken only after the monthly row is gone. Both rows have been issued by the tick 3 scan, which drains any remainder even after a lost wake-up. A crash restarts draining in the same tick.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-14",
+    "title": "Filing account statements from an outbox",
+    "horizon": 4,
+    "params": [],
+    "actors": [
+      {
+        "id": "billing",
+        "label": "Billing service",
+        "status": "confirmed"
+      },
+      {
+        "id": "worker",
+        "label": "Filing worker",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "issued",
+        "label": "Billing transactions completed",
+        "status": "confirmed",
+        "scope": "billing",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "none",
+            "monthly",
+            "both"
+          ]
+        },
+        "init": "none",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "monthlyRow",
+        "label": "Monthly statement pending",
+        "status": "confirmed",
+        "scope": "shared",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [
+          "worker"
+        ],
+        "writers": [
+          "billing",
+          "worker"
+        ],
+        "durable": true
+      },
+      {
+        "id": "adjustmentRow",
+        "label": "Adjustment pending",
+        "status": "confirmed",
+        "scope": "shared",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [
+          "worker"
+        ],
+        "writers": [
+          "billing",
+          "worker"
+        ],
+        "durable": true
+      },
+      {
+        "id": "drawer",
+        "label": "Filed documents in insertion order",
+        "status": "confirmed",
+        "scope": "worker",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "empty",
+            "monthly",
+            "both",
+            "other"
+          ]
+        },
+        "init": "empty",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "draining",
+        "label": "Worker in draining mode",
+        "status": "confirmed",
+        "scope": "worker",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": false
+      },
+      {
+        "id": "scanned",
+        "label": "Scheduled scan ran",
+        "status": "confirmed",
+        "scope": "worker",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "wake",
+        "label": "Wake-up",
+        "status": "confirmed",
+        "from": "billing",
+        "to": "worker",
+        "fields": [],
+        "maxDelay": {
+          "lit": 2
+        }
+      }
+    ],
+    "timers": [],
+    "transitions": [
+      {
+        "id": "commitStatement",
+        "label": "Commit monthly statement and row",
+        "status": "confirmed",
+        "actor": "billing",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "issued"
+            },
+            {
+              "lit": "none"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "issued",
+            "to": {
+              "lit": "monthly"
+            }
+          },
+          {
+            "set": "monthlyRow",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "wake"
+          }
+        ]
+      },
+      {
+        "id": "commitAdjustment",
+        "label": "Commit adjustment and row",
+        "status": "confirmed",
+        "actor": "billing",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "issued"
+                },
+                {
+                  "lit": "monthly"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "issued",
+            "to": {
+              "lit": "both"
+            }
+          },
+          {
+            "set": "adjustmentRow",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "wake"
+          }
+        ]
+      },
+      {
+        "id": "begin",
+        "label": "Start draining on wake-up",
+        "status": "confirmed",
+        "actor": "worker",
+        "trigger": {
+          "on": "receive",
+          "message": "wake"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "draining",
+            "to": {
+              "lit": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "scan",
+        "label": "Scan at tick 3",
+        "status": "confirmed",
+        "actor": "worker",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 3
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "scanned"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "scanned",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "set": "draining",
+            "to": {
+              "lit": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "resumeDrain",
+        "label": "Drain on restart",
+        "status": "confirmed",
+        "actor": "worker",
+        "trigger": {
+          "on": "restart"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "draining",
+            "to": {
+              "lit": true
+            }
+          }
+        ]
+      },
+      {
+        "id": "fileStatement",
+        "label": "Append statement and consume its row",
+        "status": "confirmed",
+        "actor": "worker",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "var": "draining"
+            },
+            {
+              "var": "monthlyRow"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "drawer",
+            "to": {
+              "op": "ite",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "drawer"
+                    },
+                    {
+                      "lit": "empty"
+                    }
+                  ]
+                },
+                {
+                  "lit": "monthly"
+                },
+                {
+                  "lit": "other"
+                }
+              ]
+            }
+          },
+          {
+            "set": "monthlyRow",
+            "to": {
+              "lit": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "fileAdjustment",
+        "label": "Append adjustment and consume its row",
+        "status": "confirmed",
+        "actor": "worker",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "var": "draining"
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "monthlyRow"
+                }
+              ]
+            },
+            {
+              "var": "adjustmentRow"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "drawer",
+            "to": {
+              "op": "ite",
+              "args": [
+                {
+                  "op": "eq",
+                  "args": [
+                    {
+                      "var": "drawer"
+                    },
+                    {
+                      "lit": "monthly"
+                    }
+                  ]
+                },
+                {
+                  "lit": "both"
+                },
+                {
+                  "lit": "other"
+                }
+              ]
+            }
+          },
+          {
+            "set": "adjustmentRow",
+            "to": {
+              "lit": false
+            }
+          }
+        ]
+      },
+      {
+        "id": "idle",
+        "label": "Stop at empty outbox",
+        "status": "confirmed",
+        "actor": "worker",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "var": "draining"
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "monthlyRow"
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "adjustmentRow"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "draining",
+            "to": {
+              "lit": false
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 1,
+      "lose": [
+        "wake"
+      ],
+      "duplicate": [],
+      "crash": [
+        "worker"
+      ],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "drawerOrder",
+        "label": "At all times the drawer must be empty, contain only the monthly statement, or contain exactly the statement followed by the adjustment.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "ne",
+          "args": [
+            {
+              "var": "drawer"
+            },
+            {
+              "lit": "other"
+            }
+          ]
+        }
+      },
+      {
+        "id": "completeDrawer",
+        "label": "Both documents must be filed by the end of tick 4.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 4,
+        "predicate": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "drawer"
+            },
+            {
+              "lit": "both"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,447 @@
+{
+  "verdict": "HOLDS",
+  "requirement": "",
+  "reason": "The notice evicts revision 4 and prevents its return. If the new fare arrives first, the entry itself rejects older refreshes and survives the notice. The revision 5 refresh is due by tick 3 in every ordering, and repeated copies can neither lower the minimum nor displace revision 5.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-02",
+    "title": "Fare updates at a station kiosk",
+    "horizon": 3,
+    "params": [],
+    "actors": [
+      {
+        "id": "timetable",
+        "label": "Timetable service",
+        "status": "confirmed"
+      },
+      {
+        "id": "kiosk",
+        "label": "Station kiosk",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "tariff",
+        "label": "Current tariff",
+        "status": "confirmed",
+        "scope": "timetable",
+        "type": {
+          "kind": "int",
+          "min": 4,
+          "max": 5
+        },
+        "init": 4,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "refreshSent",
+        "label": "Routine refresh sent",
+        "status": "confirmed",
+        "scope": "timetable",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "minimum",
+        "label": "Minimum accepted revision",
+        "status": "confirmed",
+        "scope": "kiosk",
+        "type": {
+          "kind": "int",
+          "min": 4,
+          "max": 5
+        },
+        "init": 4,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "entry",
+        "label": "Quoted revision or zero for an empty slot",
+        "status": "confirmed",
+        "scope": "kiosk",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 5
+        },
+        "init": 4,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "refresh",
+        "label": "Routine fare refresh",
+        "status": "confirmed",
+        "from": "timetable",
+        "to": "kiosk",
+        "fields": [
+          {
+            "name": "revision",
+            "type": {
+              "kind": "int",
+              "min": 4,
+              "max": 5
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 3
+        }
+      },
+      {
+        "id": "notice",
+        "label": "Tariff change notice",
+        "status": "confirmed",
+        "from": "timetable",
+        "to": "kiosk",
+        "fields": [
+          {
+            "name": "revision",
+            "type": {
+              "kind": "int",
+              "min": 4,
+              "max": 5
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 2
+        }
+      },
+      {
+        "id": "replacement",
+        "label": "New fare refresh",
+        "status": "confirmed",
+        "from": "timetable",
+        "to": "kiosk",
+        "fields": [
+          {
+            "name": "revision",
+            "type": {
+              "kind": "int",
+              "min": 4,
+              "max": 5
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 2
+        }
+      }
+    ],
+    "timers": [],
+    "transitions": [
+      {
+        "id": "refreshFare",
+        "label": "Refresh current tariff",
+        "status": "confirmed",
+        "actor": "timetable",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "refreshSent"
+            },
+            {
+              "lit": false
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "refreshSent",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "refresh",
+            "fields": {
+              "revision": {
+                "var": "tariff"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "reprice",
+        "label": "Adopt and distribute revision 5",
+        "status": "confirmed",
+        "actor": "timetable",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "tariff"
+                },
+                {
+                  "lit": 4
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "tariff",
+            "to": {
+              "lit": 5
+            }
+          },
+          {
+            "send": "notice",
+            "fields": {
+              "revision": {
+                "lit": 5
+              }
+            }
+          },
+          {
+            "send": "replacement",
+            "fields": {
+              "revision": {
+                "lit": 5
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "raiseMinimum",
+        "label": "Raise the floor and evict older fare",
+        "status": "confirmed",
+        "actor": "kiosk",
+        "trigger": {
+          "on": "receive",
+          "message": "notice"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "minimum",
+            "to": {
+              "field": "revision"
+            }
+          },
+          {
+            "set": "entry",
+            "to": {
+              "op": "ite",
+              "args": [
+                {
+                  "op": "lt",
+                  "args": [
+                    {
+                      "var": "entry"
+                    },
+                    {
+                      "field": "revision"
+                    }
+                  ]
+                },
+                {
+                  "lit": 0
+                },
+                {
+                  "var": "entry"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "cacheRoutine",
+        "label": "Accept routine fare",
+        "status": "confirmed",
+        "actor": "kiosk",
+        "trigger": {
+          "on": "receive",
+          "message": "refresh"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "field": "revision"
+                },
+                {
+                  "var": "minimum"
+                }
+              ]
+            },
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "field": "revision"
+                },
+                {
+                  "var": "entry"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "entry",
+            "to": {
+              "field": "revision"
+            }
+          }
+        ]
+      },
+      {
+        "id": "cacheNew",
+        "label": "Accept replacement fare",
+        "status": "confirmed",
+        "actor": "kiosk",
+        "trigger": {
+          "on": "receive",
+          "message": "replacement"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "field": "revision"
+                },
+                {
+                  "var": "minimum"
+                }
+              ]
+            },
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "field": "revision"
+                },
+                {
+                  "var": "entry"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "entry",
+            "to": {
+              "field": "revision"
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 1,
+      "lose": [],
+      "duplicate": [
+        "refresh",
+        "notice",
+        "replacement"
+      ],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "afterNotice",
+        "label": "Once the kiosk processes the change notice it must never offer revision 4 again.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "or",
+          "args": [
+            {
+              "op": "lt",
+              "args": [
+                {
+                  "var": "minimum"
+                },
+                {
+                  "lit": 5
+                }
+              ]
+            },
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "var": "entry"
+                },
+                {
+                  "lit": 4
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "quoteReady",
+        "label": "At the end of tick 3 the kiosk must be able to quote revision 5 from its cache.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 3,
+        "predicate": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "entry"
+            },
+            {
+              "lit": 5
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

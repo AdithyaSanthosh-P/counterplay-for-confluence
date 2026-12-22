@@ -1,0 +1,339 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "The acquirer must have settled the fare against the original hold by the end of tick 5.",
+  "reason": "Lose the first capture at tick 0. The dock resubmits at tick 3 and the request spends one tick in transit. When it reaches the acquirer at tick 4 the unused hold has expired. There is no settlement by tick 5.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-03",
+    "title": "Closing the hold on a bike rental",
+    "horizon": 5,
+    "params": [
+      {
+        "id": "retryAfter",
+        "label": "Wait for receipt",
+        "status": "confirmed",
+        "value": 3
+      },
+      {
+        "id": "expiresAt",
+        "label": "First tick outside the hold",
+        "status": "confirmed",
+        "value": 4
+      }
+    ],
+    "actors": [
+      {
+        "id": "dock",
+        "label": "Rental dock",
+        "status": "confirmed"
+      },
+      {
+        "id": "acquirer",
+        "label": "Acquirer",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "rental",
+        "label": "Rental state",
+        "status": "confirmed",
+        "scope": "dock",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "returned",
+            "waiting",
+            "resubmitted",
+            "closed"
+          ]
+        },
+        "init": "returned",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "settlements",
+        "label": "Settlements for the hold",
+        "status": "confirmed",
+        "scope": "acquirer",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 2
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "capture",
+        "label": "Fare capture",
+        "status": "confirmed",
+        "from": "dock",
+        "to": "acquirer",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "receipt",
+        "label": "Settlement receipt",
+        "status": "confirmed",
+        "from": "acquirer",
+        "to": "dock",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      }
+    ],
+    "timers": [
+      {
+        "id": "wait",
+        "label": "Receipt timer",
+        "status": "confirmed",
+        "actor": "dock"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "closeRide",
+        "label": "Submit rental fare",
+        "status": "confirmed",
+        "actor": "dock",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "rental"
+            },
+            {
+              "lit": "returned"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "rental",
+            "to": {
+              "lit": "waiting"
+            }
+          },
+          {
+            "send": "capture"
+          },
+          {
+            "startTimer": "wait",
+            "after": {
+              "param": "retryAfter"
+            }
+          }
+        ]
+      },
+      {
+        "id": "settle",
+        "label": "Settle an unused authorization",
+        "status": "confirmed",
+        "actor": "acquirer",
+        "trigger": {
+          "on": "receive",
+          "message": "capture"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "settlements"
+                },
+                {
+                  "lit": 0
+                }
+              ]
+            },
+            {
+              "op": "lt",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "param": "expiresAt"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "settlements",
+            "to": {
+              "op": "add",
+              "args": [
+                {
+                  "var": "settlements"
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            }
+          },
+          {
+            "send": "receipt"
+          }
+        ]
+      },
+      {
+        "id": "reissue",
+        "label": "Return existing settlement receipt",
+        "status": "confirmed",
+        "actor": "acquirer",
+        "trigger": {
+          "on": "receive",
+          "message": "capture"
+        },
+        "guard": {
+          "op": "ge",
+          "args": [
+            {
+              "var": "settlements"
+            },
+            {
+              "lit": 1
+            }
+          ]
+        },
+        "effects": [
+          {
+            "send": "receipt"
+          }
+        ]
+      },
+      {
+        "id": "resubmit",
+        "label": "Resubmit fare once",
+        "status": "confirmed",
+        "actor": "dock",
+        "trigger": {
+          "on": "timeout",
+          "timer": "wait"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "rental"
+            },
+            {
+              "lit": "waiting"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "rental",
+            "to": {
+              "lit": "resubmitted"
+            }
+          },
+          {
+            "send": "capture"
+          }
+        ]
+      },
+      {
+        "id": "close",
+        "label": "Close rental on first receipt",
+        "status": "confirmed",
+        "actor": "dock",
+        "trigger": {
+          "on": "receive",
+          "message": "receipt"
+        },
+        "guard": {
+          "op": "ne",
+          "args": [
+            {
+              "var": "rental"
+            },
+            {
+              "lit": "closed"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "rental",
+            "to": {
+              "lit": "closed"
+            }
+          },
+          {
+            "cancelTimer": "wait"
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 1,
+      "lose": [
+        "capture",
+        "receipt"
+      ],
+      "duplicate": [],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "singleSettlement",
+        "label": "A ride must never generate a second settlement.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "le",
+          "args": [
+            {
+              "var": "settlements"
+            },
+            {
+              "lit": 1
+            }
+          ]
+        }
+      },
+      {
+        "id": "fareSettled",
+        "label": "The acquirer must have settled the fare against the original hold by the end of tick 5.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 5,
+        "predicate": {
+          "op": "ge",
+          "args": [
+            {
+              "var": "settlements"
+            },
+            {
+              "lit": 1
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

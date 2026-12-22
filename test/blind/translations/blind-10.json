@@ -1,0 +1,634 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-10",
+  "title": "Parcel status on the collection board",
+  "horizon": 4,
+  "params": [],
+  "actors": [
+    {
+      "id": "clerk",
+      "label": "Counter clerk",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the clerk scans the parcel onto the shelf.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each scan commits the new counter status and a separate outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There are no timers, acknowledgements or repeat scans.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "dispatcher",
+      "label": "Dispatcher",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The dispatcher can read and mark the rows but cannot read the parcel record or the board.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "As soon as a row is pending it sends that row’s status and marks the row forwarded in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "board",
+      "label": "Collection board",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The board shows the last status it has received for a parcel.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The board cannot query the counter.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "No process crashes or pauses.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "counterStatus",
+      "label": "Counter status",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Initially the counter and board both show In transit, and the counter’s outbox is empty.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each scan commits the new counter status and a separate outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "clerk",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "inTransit",
+          "ready",
+          "collected"
+        ]
+      },
+      "init": "inTransit",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "readyRow",
+      "label": "Outbox row: Ready",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Initially the counter and board both show In transit, and the counter’s outbox is empty.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each scan commits the new counter status and a separate outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The rows carry Ready and Collected respectively.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "As soon as a row is pending it sends that row’s status and marks the row forwarded in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "pending",
+          "forwarded"
+        ]
+      },
+      "init": "none",
+      "readers": [
+        "dispatcher"
+      ],
+      "writers": [
+        "clerk",
+        "dispatcher"
+      ],
+      "durable": true
+    },
+    {
+      "id": "collectedRow",
+      "label": "Outbox row: Collected",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Initially the counter and board both show In transit, and the counter’s outbox is empty.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each scan commits the new counter status and a separate outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The rows carry Ready and Collected respectively.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "As soon as a row is pending it sends that row’s status and marks the row forwarded in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shared",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "pending",
+          "forwarded"
+        ]
+      },
+      "init": "none",
+      "readers": [
+        "dispatcher"
+      ],
+      "writers": [
+        "clerk",
+        "dispatcher"
+      ],
+      "durable": true
+    },
+    {
+      "id": "display",
+      "label": "Board display",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The board shows the last status it has received for a parcel.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Initially the counter and board both show In transit, and the counter’s outbox is empty.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The board replaces its display immediately on each delivery.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "board",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "inTransit",
+          "ready",
+          "collected"
+        ]
+      },
+      "init": "inTransit",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "statusUpdate",
+      "label": "Status update",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "As soon as a row is pending it sends that row’s status and marks the row forwarded in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Only the status and parcel ID are in the payload.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each update can take 0 to 3 ticks on the delivery network, in any order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Updates at the same tick are also unordered.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "No message is lost or duplicated.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "dispatcher",
+      "to": "board",
+      "fields": [
+        {
+          "name": "parcelId",
+          "type": {
+            "kind": "int",
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "name": "status",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "inTransit",
+              "ready",
+              "collected"
+            ]
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 3
+      }
+    }
+  ],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "shelfScan",
+      "label": "Scan onto the shelf: commit Ready and its outbox row",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 the clerk scans the parcel onto the shelf.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each scan commits the new counter status and a separate outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The rows carry Ready and Collected respectively.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "clerk",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "counterStatus"
+          },
+          {
+            "lit": "inTransit"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "counterStatus",
+          "to": {
+            "lit": "ready"
+          }
+        },
+        {
+          "set": "readyRow",
+          "to": {
+            "lit": "pending"
+          }
+        }
+      ]
+    },
+    {
+      "id": "handoverScan",
+      "label": "Scan at handover: commit Collected and its outbox row",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 the clerk scans it again at handover to the recipient.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each scan commits the new counter status and a separate outbox row in one transaction.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The rows carry Ready and Collected respectively.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "clerk",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "counterStatus"
+              },
+              {
+                "lit": "ready"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "counterStatus",
+          "to": {
+            "lit": "collected"
+          }
+        },
+        {
+          "set": "collectedRow",
+          "to": {
+            "lit": "pending"
+          }
+        }
+      ]
+    },
+    {
+      "id": "forwardReady",
+      "label": "Send Ready and mark the row forwarded",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "As soon as a row is pending it sends that row’s status and marks the row forwarded in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It sends in scan order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dispatcher",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "readyRow"
+          },
+          {
+            "lit": "pending"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "statusUpdate",
+          "fields": {
+            "parcelId": {
+              "lit": 1
+            },
+            "status": {
+              "lit": "ready"
+            }
+          }
+        },
+        {
+          "set": "readyRow",
+          "to": {
+            "lit": "forwarded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "forwardCollected",
+      "label": "Send Collected and mark the row forwarded",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "As soon as a row is pending it sends that row’s status and marks the row forwarded in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It sends in scan order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dispatcher",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "collectedRow"
+              },
+              {
+                "lit": "pending"
+              }
+            ]
+          },
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "readyRow"
+              },
+              {
+                "lit": "pending"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "statusUpdate",
+          "fields": {
+            "parcelId": {
+              "lit": 1
+            },
+            "status": {
+              "lit": "collected"
+            }
+          }
+        },
+        {
+          "set": "collectedRow",
+          "to": {
+            "lit": "forwarded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "showStatus",
+      "label": "Replace the display",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The board replaces its display immediately on each delivery.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "board",
+      "trigger": {
+        "on": "receive",
+        "message": "statusUpdate"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "display",
+          "to": {
+            "field": "status"
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 0,
+    "lose": [],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "noEarlyCollected",
+      "label": "Collected never shown before the handover scan commits",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The board must never show Collected before the handover scan commits.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "display"
+              },
+              {
+                "lit": "collected"
+              }
+            ]
+          },
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "counterStatus"
+              },
+              {
+                "lit": "collected"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "collectedBy4",
+      "label": "Board shows Collected at the end of tick 4",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the end of tick 4 the collection board must show the parcel as Collected.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "We’ll follow one parcel from tick 0 through tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "eq",
+        "args": [
+          {
+            "var": "display"
+          },
+          {
+            "lit": "collected"
+          }
+        ]
+      },
+      "by": 4
+    }
+  ]
+}

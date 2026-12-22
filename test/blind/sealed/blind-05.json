@@ -1,0 +1,392 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "At the end of tick 4 a release marked for rollback must have all searches on the old ranker.",
+  "reason": "Hold the ramp until tick 4 and the tick 1 report until tick 4. At tick 3 the timer closes the review and the gateway immediately applies the rollback. The old ramp arrives at tick 4 and takes all searches to the new ranker. The closed review ignores the passing report.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-05",
+    "title": "Traffic ramp for the ranking canary",
+    "horizon": 4,
+    "params": [],
+    "actors": [
+      {
+        "id": "controller",
+        "label": "Release controller",
+        "status": "confirmed"
+      },
+      {
+        "id": "gateway",
+        "label": "Search gateway",
+        "status": "confirmed"
+      },
+      {
+        "id": "probe",
+        "label": "Canary probe",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "review",
+        "label": "Release review",
+        "status": "confirmed",
+        "scope": "controller",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "new",
+            "watching",
+            "approved",
+            "rollback"
+          ]
+        },
+        "init": "new",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "reported",
+        "label": "Sample reported",
+        "status": "confirmed",
+        "scope": "probe",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "traffic",
+        "label": "Traffic routing",
+        "status": "confirmed",
+        "scope": "gateway",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "pilot",
+            "old",
+            "new"
+          ]
+        },
+        "init": "pilot",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "ramp",
+        "label": "Ramp to all traffic",
+        "status": "confirmed",
+        "from": "controller",
+        "to": "gateway",
+        "fields": [],
+        "maxDelay": {
+          "lit": 4
+        }
+      },
+      {
+        "id": "rollback",
+        "label": "Return to old ranker",
+        "status": "confirmed",
+        "from": "controller",
+        "to": "gateway",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "pass",
+        "label": "Passing sample",
+        "status": "confirmed",
+        "from": "probe",
+        "to": "controller",
+        "fields": [],
+        "maxDelay": {
+          "lit": 3
+        }
+      }
+    ],
+    "timers": [
+      {
+        "id": "watch",
+        "label": "Rollback timer",
+        "status": "confirmed",
+        "actor": "controller"
+      }
+    ],
+    "transitions": [
+      {
+        "id": "begin",
+        "label": "Queue traffic ramp",
+        "status": "confirmed",
+        "actor": "controller",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "review"
+            },
+            {
+              "lit": "new"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "review",
+            "to": {
+              "lit": "watching"
+            }
+          },
+          {
+            "startTimer": "watch",
+            "after": {
+              "lit": 3
+            }
+          },
+          {
+            "send": "ramp"
+          }
+        ]
+      },
+      {
+        "id": "sample",
+        "label": "Report the sample",
+        "status": "confirmed",
+        "actor": "probe",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "reported"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "reported",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "pass"
+          }
+        ]
+      },
+      {
+        "id": "approve",
+        "label": "Approve release",
+        "status": "confirmed",
+        "actor": "controller",
+        "trigger": {
+          "on": "receive",
+          "message": "pass"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "review"
+            },
+            {
+              "lit": "watching"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "review",
+            "to": {
+              "lit": "approved"
+            }
+          },
+          {
+            "cancelTimer": "watch"
+          }
+        ]
+      },
+      {
+        "id": "revert",
+        "label": "Close review and order rollback",
+        "status": "confirmed",
+        "actor": "controller",
+        "trigger": {
+          "on": "timeout",
+          "timer": "watch"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "review"
+            },
+            {
+              "lit": "watching"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "review",
+            "to": {
+              "lit": "rollback"
+            }
+          },
+          {
+            "send": "rollback"
+          }
+        ]
+      },
+      {
+        "id": "routeNew",
+        "label": "Route all searches to new ranker",
+        "status": "confirmed",
+        "actor": "gateway",
+        "trigger": {
+          "on": "receive",
+          "message": "ramp"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "traffic",
+            "to": {
+              "lit": "new"
+            }
+          }
+        ]
+      },
+      {
+        "id": "routeOld",
+        "label": "Route all searches to old ranker",
+        "status": "confirmed",
+        "actor": "gateway",
+        "trigger": {
+          "on": "receive",
+          "message": "rollback"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "traffic",
+            "to": {
+              "lit": "old"
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 0,
+      "lose": [],
+      "duplicate": [],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "approvedRoute",
+        "label": "At the end of tick 4 an approved release must have all searches on the new ranker.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 4,
+        "predicate": {
+          "op": "or",
+          "args": [
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "var": "review"
+                },
+                {
+                  "lit": "approved"
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "traffic"
+                },
+                {
+                  "lit": "new"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "rollbackRoute",
+        "label": "At the end of tick 4 a release marked for rollback must have all searches on the old ranker.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 4,
+        "predicate": {
+          "op": "or",
+          "args": [
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "var": "review"
+                },
+                {
+                  "lit": "rollback"
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "traffic"
+                },
+                {
+                  "lit": "old"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "engine": "counterplay-engine/0.1.0",
+  "models": {
+    "leases-v0": {
+      "role": "failing",
+      "check": {
+        "verdict": "VIOLATED",
+        "states": 433,
+        "requirements": [
+          {
+            "id": "noStaleWrite",
+            "status": "VIOLATED",
+            "traceLength": 10
+          },
+          {
+            "id": "written",
+            "status": "HOLDS"
+          }
+        ]
+      }
+    },
+    "leases-v1": {
+      "role": "fixed",
+      "check": {
+        "verdict": "HOLDS",
+        "states": 427,
+        "requirements": [
+          {
+            "id": "noStaleWrite",
+            "status": "HOLDS"
+          },
+          {
+            "id": "written",
+            "status": "HOLDS"
+          }
+        ]
+      },
+      "attack": {
+        "verdict": "BROKEN",
+        "smallest": "lose:writeA",
+        "smallestLength": 9,
+        "attacks": [
+          {
+            "id": "maxDelay:writeA=2",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "maxDelay:writeB=2",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "lose:writeA",
+            "verdict": "VIOLATED"
+          },
+          {
+            "id": "lose:writeB",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "duplicate:writeA",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "duplicate:writeB",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:ownerA",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:ownerB",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "crash:storage",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:ownerB",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "pause:storage",
+            "verdict": "HOLDS"
+          },
+          {
+            "id": "budget=2",
+            "verdict": "VIOLATED"
+          }
+        ]
+      }
+    }
+  }
+}

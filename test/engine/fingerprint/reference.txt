@@ -1,0 +1,105 @@
+# Engine output fingerprint (npm run engine:fingerprint). One line per result: hash, result, summary.
+3d60fb8951e184b9	fixtures/history-trap-hard check	VIOLATED states=12 steps=12 correct=VIOLATED/3
+02592cf240b5b24d	fixtures/history-trap-hard replay check correct	REPRODUCED
+06c94e72a98fc57f	fixtures/history-trap-hard solve guesser	NO_STRATEGY states=16 infoSets=2
+b25613b2eb0707be	fixtures/history-trap-hard replay solve guesser 0	REPRODUCED
+02592cf240b5b24d	fixtures/history-trap-hard replay solve guesser 1	REPRODUCED
+ae9c69e9a864c422	fixtures/history-trap-holding check	HOLDS states=9 steps=8 correct=HOLDS
+9df09797207c94f9	fixtures/history-trap-holding solve guesser	STRATEGY_EXISTS states=11 infoSets=2
+5ed8533ac21e7f27	fixtures/history-trap-holding attack	BROKEN smallest=param:ambiguity=1 violated=1/6
+b25613b2eb0707be	fixtures/history-trap-holding replay attack param:ambiguity=1	REPRODUCED
+40484c5b555d0d1b	fixtures/payment-retry-v0 check	VIOLATED states=52 steps=61 oneCharge=VIOLATED/8 paid=VIOLATED/11
+32678ff7ef8e0bee	fixtures/payment-retry-v0 replay check oneCharge	REPRODUCED
+6143402246980cf6	fixtures/payment-retry-v0 replay check paid	REPRODUCED
+5027921dc4c86f96	fixtures/payment-retry-v0 solve client	NO_STRATEGY states=76 infoSets=1
+32678ff7ef8e0bee	fixtures/payment-retry-v0 replay solve client 0	REPRODUCED
+6143402246980cf6	fixtures/payment-retry-v0 replay solve client 1	REPRODUCED
+74421d783c610110	fixtures/payment-retry-v1-adopted check	HOLDS states=76 steps=88 oneCharge=HOLDS paid=HOLDS
+4ad6ad679ff5b37b	fixtures/payment-retry-v1-adopted solve client	STRATEGY_EXISTS states=136 infoSets=1
+e9dc63492f5e8504	fixtures/payment-retry-v1-adopted attack	BROKEN smallest=param:keyRetention=2 violated=2/10
+ec4a3dc31a21c04e	fixtures/payment-retry-v1-adopted replay attack param:keyRetention=2	REPRODUCED
+e9cb3517ea03076d	fixtures/payment-retry-v1-adopted replay attack budget=2	REPRODUCED
+9e98f27e8d0f2bd5	fixtures/payment-retry-v1 check	VIOLATED states=94 steps=106 oneCharge=HOLDS paid=VIOLATED/11
+4a7031ac5ed374ae	fixtures/payment-retry-v1 replay check paid	REPRODUCED
+4a28c956c56d3985	fixtures/payment-retry-v1 solve client	STRATEGY_EXISTS states=136 infoSets=1
+4b1beedf290fdeac	fixtures/payment-retry-v2-adopted check	HOLDS states=83 steps=121 oneCharge=HOLDS paid=HOLDS
+6730eee54d77a537	fixtures/payment-retry-v2-adopted solve client	STRATEGY_EXISTS states=198 infoSets=2
+a37400efb3609889	fixtures/payment-retry-v2-adopted attack	BROKEN smallest=budget=2 violated=1/10
+e9cb3517ea03076d	fixtures/payment-retry-v2-adopted replay attack budget=2	REPRODUCED
+c03b890a65a4fffe	fixtures/payment-retry-v2 check	VIOLATED states=123 steps=193 oneCharge=VIOLATED/9 paid=VIOLATED/11
+ec4a3dc31a21c04e	fixtures/payment-retry-v2 replay check oneCharge	REPRODUCED
+4a7031ac5ed374ae	fixtures/payment-retry-v2 replay check paid	REPRODUCED
+6456d3a9d785d5ff	fixtures/payment-retry-v2 solve client	STRATEGY_EXISTS states=198 infoSets=2
+40484c5b555d0d1b	models/payment/failing check	VIOLATED states=52 steps=61 oneCharge=VIOLATED/8 paid=VIOLATED/11
+32678ff7ef8e0bee	models/payment/failing replay check oneCharge	REPRODUCED
+6143402246980cf6	models/payment/failing replay check paid	REPRODUCED
+5027921dc4c86f96	models/payment/failing solve client	NO_STRATEGY states=76 infoSets=1
+32678ff7ef8e0bee	models/payment/failing replay solve client 0	REPRODUCED
+6143402246980cf6	models/payment/failing replay solve client 1	REPRODUCED
+74421d783c610110	models/payment/fixed check	HOLDS states=76 steps=88 oneCharge=HOLDS paid=HOLDS
+4ad6ad679ff5b37b	models/payment/fixed solve client	STRATEGY_EXISTS states=136 infoSets=1
+e9dc63492f5e8504	models/payment/fixed attack	BROKEN smallest=param:keyRetention=2 violated=2/10
+ec4a3dc31a21c04e	models/payment/fixed replay attack param:keyRetention=2	REPRODUCED
+e9cb3517ea03076d	models/payment/fixed replay attack budget=2	REPRODUCED
+4b1beedf290fdeac	models/payment/variant:payment-retry-v2-adopted check	HOLDS states=83 steps=121 oneCharge=HOLDS paid=HOLDS
+6730eee54d77a537	models/payment/variant:payment-retry-v2-adopted solve client	STRATEGY_EXISTS states=198 infoSets=2
+a37400efb3609889	models/payment/variant:payment-retry-v2-adopted attack	BROKEN smallest=budget=2 violated=1/10
+e9cb3517ea03076d	models/payment/variant:payment-retry-v2-adopted replay attack budget=2	REPRODUCED
+cb7251ae7a21cf09	models/leases/failing check	VIOLATED states=433 steps=740 noStaleWrite=VIOLATED/10 written=HOLDS
+d100b3100af4684a	models/leases/failing replay check noStaleWrite	REPRODUCED
+f3dbdf911b64f82c	models/leases/fixed check	HOLDS states=427 steps=740 noStaleWrite=HOLDS written=HOLDS
+8f27def1c4949d0a	models/leases/fixed attack	BROKEN smallest=lose:writeA violated=2/12
+dada4af60d877191	models/leases/fixed replay attack lose:writeA	REPRODUCED
+bf9dcc737927f29a	models/leases/fixed replay attack budget=2	REPRODUCED
+82ce9dee0187a56b	models/outbox/failing check	VIOLATED states=38 steps=54 oneShipment=VIOLATED/6 shipped=HOLDS
+ab5b9f616a17d9ca	models/outbox/failing replay check oneShipment	REPRODUCED
+5cf9b0913f7807c8	models/outbox/fixed check	HOLDS states=35 steps=54 oneShipment=HOLDS shipped=HOLDS
+5d1f65d222ee0cb3	models/outbox/fixed attack	BROKEN smallest=lose:event violated=1/7
+ed55d251a7a19c35	models/outbox/fixed replay attack lose:event	REPRODUCED
+8e0148937f8f808f	models/cache/failing check	VIOLATED states=24 steps=28 agree=VIOLATED/6
+1a67d96655d42d1b	models/cache/failing replay check agree	REPRODUCED
+a4be6bae48869a42	models/cache/fixed check	HOLDS states=24 steps=29 agree=HOLDS
+63c4be7ce04765b4	models/cache/fixed attack	BROKEN smallest=pause:writer violated=1/5
+6cc9c5706036f45b	models/cache/fixed replay attack pause:writer	REPRODUCED
+66f8a35402c697de	models/rollout/failing check	VIOLATED states=11 steps=10 keepName=VIOLATED/2
+4685e64116b845d2	models/rollout/failing replay check keepName	REPRODUCED
+81a560f99cc9e3d3	models/rollout/fixed check	HOLDS states=8 steps=10 keepName=HOLDS
+c9cdd05acce69bce	models/rollout/fixed attack	SURVIVED smallest=- violated=0/5
+b646da48e7f13abc	models/payment-new-key/design check	HOLDS states=83 steps=121 oneCharge=HOLDS paid=HOLDS
+4ec11abc0009fe65	models/payment-new-key/design solve client	STRATEGY_EXISTS states=141 infoSets=2
+db02125f9a4072c0	models/payment-new-key/design attack	BROKEN smallest=param:retryTimeout=1 violated=2/11
+03c77de55cbcc436	models/payment-new-key/design replay attack param:retryTimeout=1	REPRODUCED
+e241de96050963aa	models/payment-new-key/design replay attack budget=2	REPRODUCED
+b24f789890904c71	models/payment-new-key/control check	HOLDS states=83 steps=121 oneCharge=HOLDS paid=HOLDS
+197fda2d9a2a14da	models/payment-new-key/control solve client	STRATEGY_EXISTS states=198 infoSets=2
+30dee6262d6788f8	models/payment-new-key/control attack	BROKEN smallest=budget=2 violated=1/11
+e9cb3517ea03076d	models/payment-new-key/control replay attack budget=2	REPRODUCED
+a13d316607aea740	opened/payment/failing check	VIOLATED states=1595 steps=3201 oneCharge=VIOLATED/4 paid=VIOLATED/11
+716764b348cf3ecc	opened/payment/failing replay check oneCharge	REPRODUCED
+6143402246980cf6	opened/payment/failing replay check paid	REPRODUCED
+65097edec94a263f	opened/payment/failing solve client	NO_STRATEGY states=3388 infoSets=10
+716764b348cf3ecc	opened/payment/failing replay solve client 0	REPRODUCED
+45f678291b3aa566	opened/payment/fixed check	VIOLATED states=2741 steps=5581 oneCharge=HOLDS paid=VIOLATED/13
+e9cb3517ea03076d	opened/payment/fixed replay check paid	REPRODUCED
+ccd8c13cea227145	opened/payment/fixed solve client	NO_STRATEGY states=6458 infoSets=10
+e9cb3517ea03076d	opened/payment/fixed replay solve client 0	REPRODUCED
+4a7031ac5ed374ae	opened/payment/fixed replay solve client 1	REPRODUCED
+7928cdf8ff6c763a	opened/leases/failing check	VIOLATED states=8079 steps=19493 noStaleWrite=VIOLATED/10 written=VIOLATED/9
+66399ae8e298bd7a	opened/leases/failing replay check noStaleWrite	REPRODUCED
+dada4af60d877191	opened/leases/failing replay check written	REPRODUCED
+8a15a9cb70f75ae0	opened/leases/fixed check	VIOLATED/RANGE_ERROR states=8017 steps=19493 noStaleWrite=UNKNOWN written=VIOLATED/9
+dada4af60d877191	opened/leases/fixed replay check written	REPRODUCED
+c96b76f9e59070e2	opened/outbox/failing check	VIOLATED states=756 steps=1743 oneShipment=VIOLATED/4 shipped=VIOLATED/6
+622b3d1bc289adf0	opened/outbox/failing replay check oneShipment	REPRODUCED
+c0ac760254343a44	opened/outbox/failing replay check shipped	REPRODUCED
+f79c4f9527e7857b	opened/outbox/fixed check	VIOLATED states=734 steps=1743 oneShipment=HOLDS shipped=VIOLATED/6
+ed55d251a7a19c35	opened/outbox/fixed replay check shipped	REPRODUCED
+db0b893712282fa4	opened/cache/failing check	VIOLATED states=1923 steps=4434 agree=VIOLATED/6
+fe678b6003a03bd5	opened/cache/failing replay check agree	REPRODUCED
+2c3261c9743382eb	opened/cache/fixed check	VIOLATED states=1889 steps=4410 agree=VIOLATED/6
+6cdf22d5335a6354	opened/cache/fixed replay check agree	REPRODUCED
+d912ddb5dd98b3e2	opened/rollout/failing check	VIOLATED states=753 steps=1570 keepName=VIOLATED/2
+4685e64116b845d2	opened/rollout/failing replay check keepName	REPRODUCED
+85ac9c0b7da254ef	opened/rollout/fixed check	HOLDS states=642 steps=1570 keepName=HOLDS
+3820ff6992e3c313	opened/rollout/fixed attack	SURVIVED smallest=- violated=0/2
+fingerprint a5f5a2e72d744d24 (103 results)

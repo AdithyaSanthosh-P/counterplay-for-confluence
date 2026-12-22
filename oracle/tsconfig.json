@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["./**/*.ts", "../test/differential/**/*.ts", "../src/contract/**/*.ts"]
+}

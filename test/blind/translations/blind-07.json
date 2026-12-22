@@ -1,0 +1,808 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-07",
+  "title": "Member pricing at a festival stall",
+  "horizon": 4,
+  "params": [],
+  "actors": [
+    {
+      "id": "registry",
+      "label": "Membership registry",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 both the registry and the stall list one shopper as a member.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The registry cannot see the sale.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "stall",
+      "label": "Stall",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The stall keeps a local cache of festival memberships so it can print prices without a round trip.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The stall remembers its own actions, clock and incoming refreshes.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It cannot look up the batch result or see network status.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There are no retries, timers or later corrections.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "status",
+      "label": "Membership status in the registry",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 both the registry and the stall list one shopper as a member.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The registry records the outcome and sends one refresh containing the resulting membership status, all in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "That status stands through tick 4.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "registry",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "member",
+          "lapsed"
+        ]
+      },
+      "init": "member",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "batchDone",
+      "label": "Renewal batch processed",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 the registry processes the renewal batch.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "registry",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "entry",
+      "label": "Cached membership entry",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 0 both the registry and the stall list one shopper as a member.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The stall replaces its cache entry on receipt and records that today’s refresh arrived.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "stall",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "member",
+          "lapsed"
+        ]
+      },
+      "init": "member",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "refreshArrived",
+      "label": "Today's refresh arrived",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The stall has yet to receive today’s refresh.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The stall replaces its cache entry on receipt and records that today’s refresh arrived.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "stall",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "printed",
+      "label": "Price printed",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "No sale has been priced.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 3 it must print exactly one price.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "stall",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "none",
+          "memberPrice",
+          "standardPrice"
+        ]
+      },
+      "init": "none",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "refresh",
+      "label": "Membership refresh",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The registry records the outcome and sends one refresh containing the resulting membership status, all in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The refresh takes 0 or 1 tick and may be lost.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "This single loss is the only permitted failure.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "There are no duplicates, crashes or pauses.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "registry",
+      "to": "stall",
+      "fields": [
+        {
+          "name": "status",
+          "type": {
+            "kind": "enum",
+            "values": [
+              "member",
+              "lapsed"
+            ]
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "renews",
+      "label": "Shopper renews: record and send the refresh",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 the registry processes the renewal batch.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The shopper either renews or lapses in that batch.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The registry records the outcome and sends one refresh containing the resulting membership status, all in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "registry",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "batchDone"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "status",
+          "to": {
+            "lit": "member"
+          }
+        },
+        {
+          "set": "batchDone",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "send": "refresh",
+          "fields": {
+            "status": {
+              "lit": "member"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "lapses",
+      "label": "Shopper lapses: record and send the refresh",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 1 the registry processes the renewal batch.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The shopper either renews or lapses in that batch.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The registry records the outcome and sends one refresh containing the resulting membership status, all in one step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "registry",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "batchDone"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "status",
+          "to": {
+            "lit": "lapsed"
+          }
+        },
+        {
+          "set": "batchDone",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "send": "refresh",
+          "fields": {
+            "status": {
+              "lit": "lapsed"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "replaceEntry",
+      "label": "Replace the cache entry",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The stall replaces its cache entry on receipt and records that today’s refresh arrived.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "stall",
+      "trigger": {
+        "on": "receive",
+        "message": "refresh"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "entry",
+          "to": {
+            "field": "status"
+          }
+        },
+        {
+          "set": "refreshArrived",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "printRefreshed",
+      "label": "Print the price from the refreshed entry",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 3 it must print exactly one price.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "With a refreshed entry it prints the member price for an active membership and the standard price otherwise.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "stall",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "ge",
+                "args": [
+                  {
+                    "now": true
+                  },
+                  {
+                    "lit": 3
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "printed"
+                  },
+                  {
+                    "lit": "none"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "var": "refreshArrived"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "printed",
+          "to": {
+            "op": "ite",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "entry"
+                  },
+                  {
+                    "lit": "member"
+                  }
+                ]
+              },
+              {
+                "lit": "memberPrice"
+              },
+              {
+                "lit": "standardPrice"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "honorEntry",
+      "label": "Honor the previous entry",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 3 it must print exactly one price.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "With only the previous entry the stall must choose between honoring the entry and charging the standard price.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "stall",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "ge",
+                "args": [
+                  {
+                    "now": true
+                  },
+                  {
+                    "lit": 3
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "printed"
+                  },
+                  {
+                    "lit": "none"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "refreshArrived"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "printed",
+          "to": {
+            "op": "ite",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "entry"
+                  },
+                  {
+                    "lit": "member"
+                  }
+                ]
+              },
+              {
+                "lit": "memberPrice"
+              },
+              {
+                "lit": "standardPrice"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "chargeStandard",
+      "label": "Charge the standard price",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At tick 3 it must print exactly one price.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "With only the previous entry the stall must choose between honoring the entry and charging the standard price.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "stall",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "ge",
+                "args": [
+                  {
+                    "now": true
+                  },
+                  {
+                    "lit": 3
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "printed"
+                  },
+                  {
+                    "lit": "none"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "refreshArrived"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "printed",
+          "to": {
+            "lit": "standardPrice"
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "previousEntryPrice",
+      "label": "Only the previous entry: honor it or charge standard?",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "With only the previous entry the stall must choose between honoring the entry and charging the standard price.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "We have left that policy open.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "stall",
+      "options": [
+        "honorEntry",
+        "chargeStandard"
+      ]
+    }
+  ],
+  "faults": {
+    "budget": 1,
+    "lose": [
+      "refresh"
+    ],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "priceAgrees",
+      "label": "Printed price agrees with the registry",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The printed price must agree with the registry, with the member rate for a member and the standard rate for a nonmember.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "eq",
+            "args": [
+              {
+                "var": "printed"
+              },
+              {
+                "lit": "none"
+              }
+            ]
+          },
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "printed"
+                  },
+                  {
+                    "lit": "memberPrice"
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "status"
+                  },
+                  {
+                    "lit": "member"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "op": "and",
+            "args": [
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "printed"
+                  },
+                  {
+                    "lit": "standardPrice"
+                  }
+                ]
+              },
+              {
+                "op": "eq",
+                "args": [
+                  {
+                    "var": "status"
+                  },
+                  {
+                    "lit": "lapsed"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "printedBy3",
+      "label": "A price printed by the end of tick 3",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The stall must have printed a price by the end of tick 3.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At tick 3 it must print exactly one price.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "ne",
+        "args": [
+          {
+            "var": "printed"
+          },
+          {
+            "lit": "none"
+          }
+        ]
+      },
+      "by": 3
+    }
+  ]
+}

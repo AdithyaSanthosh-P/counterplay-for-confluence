@@ -1,0 +1,338 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "outbox-v0",
+  "title": "Order shipping through an outbox",
+  "horizon": 3,
+  "params": [],
+  "actors": [
+    {
+      "id": "relay",
+      "label": "Outbox relay",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The outbox relay publishes each event to the shipping service and then marks the event as sent in the outbox table.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The relay can crash and restart, and after a restart it publishes every event that is not marked as sent.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "shipping",
+      "label": "Shipping service",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The shipping service ships the order when the event arrives, and an event arrives within 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "sent",
+      "label": "Event marked as sent",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The outbox relay publishes each event to the shipping service and then marks the event as sent in the outbox table.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The relay can crash and restart, and after a restart it publishes every event that is not marked as sent.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "relay",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "publishing",
+      "label": "Published, not yet marked as sent",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The outbox relay publishes each event to the shipping service and then marks the event as sent in the outbox table.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "note": "Held in the relay's memory, so a crash loses it.",
+      "scope": "relay",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": false
+    },
+    {
+      "id": "shipments",
+      "label": "Shipments made",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The shipping service ships the order when the event arrives, and an event arrives within 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "An order must never be shipped twice.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "shipping",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "event",
+      "label": "Shipping event",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "When an order is placed, the order service writes a shipping event to the outbox table in the same transaction as the order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The shipping service ships the order when the event arrives, and an event arrives within 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "relay",
+      "to": "shipping",
+      "fields": [
+        {
+          "name": "id",
+          "type": {
+            "kind": "int",
+            "min": 0,
+            "max": 1
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [],
+  "transitions": [
+    {
+      "id": "publish",
+      "label": "Publish the event",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The outbox relay publishes each event to the shipping service and then marks the event as sent in the outbox table.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The relay can crash and restart, and after a restart it publishes every event that is not marked as sent.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "relay",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "sent"
+              }
+            ]
+          },
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "publishing"
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "event",
+          "fields": {
+            "id": {
+              "lit": 1
+            }
+          }
+        },
+        {
+          "set": "publishing",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "markSent",
+      "label": "Mark the event as sent",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The outbox relay publishes each event to the shipping service and then marks the event as sent in the outbox table.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "relay",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "var": "publishing"
+      },
+      "effects": [
+        {
+          "set": "sent",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "set": "publishing",
+          "to": {
+            "lit": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "ship",
+      "label": "Ship the order",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The shipping service ships the order when the event arrives, and an event arrives within 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "shipping",
+      "trigger": {
+        "on": "receive",
+        "message": "event"
+      },
+      "guard": {
+        "lit": true
+      },
+      "effects": [
+        {
+          "set": "shipments",
+          "to": {
+            "op": "add",
+            "args": [
+              {
+                "var": "shipments"
+              },
+              {
+                "lit": 1
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 1,
+    "lose": [],
+    "duplicate": [],
+    "crash": [
+      "relay"
+    ],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "oneShipment",
+      "label": "Shipped at most once",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "An order must never be shipped twice.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "le",
+        "args": [
+          {
+            "var": "shipments"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipped",
+      "label": "Shipped by the deadline",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Every order must ship by tick 3.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "ge",
+        "args": [
+          {
+            "var": "shipments"
+          },
+          {
+            "lit": 1
+          }
+        ]
+      },
+      "by": 3
+    }
+  ]
+}

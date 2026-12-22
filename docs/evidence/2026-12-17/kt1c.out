@@ -1,0 +1,71 @@
+write-0 10109 states 6 s
+write-1 23693 states 15 s
+write-2 6229 states 17 s
+write-3 15979 states 24 s
+write-4 10153 states 26 s
+write-5 19981 states 35 s
+write-6 7981 states 36 s
+write-7 15485 states 42 s
+deadline 6007 states 58 s
+durable 6907 states 72 s
+below 39999 states 100 s
+above 40001 states 116 s
+overflow-0 7629 states 118 s
+overflow-1 13229 states 121 s
+overflow-2 10149 states 123 s
+overflow-3 17689 states 130 s
+invalid-write-0 0 states 130 s
+invalid-write-1 0 states 130 s
+# Kill test 1c
+
+Seed 1, 18 models, 130087 ms. The largest check was above at 40001 states.
+Both sides used 200,000 states, 40,000 information sets and 600,000 ms.
+One solve per deciding actor. Attack if either check holds. State counts below are from the independent oracle.
+
+| Model | States | Engine check | Engine solve | Engine attack |
+| --- | ---: | --- | --- | --- |
+| write-0 | 10109 | VIOLATED | NO_STRATEGY | — |
+| write-1 | 23693 | VIOLATED | NO_STRATEGY | — |
+| write-2 | 6229 | VIOLATED | NO_STRATEGY | — |
+| write-3 | 15979 | VIOLATED | STRATEGY_EXISTS | — |
+| write-4 | 10153 | VIOLATED | NO_STRATEGY | — |
+| write-5 | 19981 | VIOLATED | STRATEGY_EXISTS | — |
+| write-6 | 7981 | VIOLATED | NO_STRATEGY | — |
+| write-7 | 15485 | VIOLATED | STRATEGY_EXISTS | — |
+| deadline | 6007 | HOLDS | STRATEGY_EXISTS | BROKEN |
+| durable | 6907 | HOLDS | STRATEGY_EXISTS | SURVIVED |
+| below | 39999 | VIOLATED | STRATEGY_EXISTS | — |
+| above | 40001 | VIOLATED | STRATEGY_EXISTS | — |
+| overflow-0 | 7629 | UNKNOWN / RANGE_ERROR | UNKNOWN / RANGE_ERROR | — |
+| overflow-1 | 13229 | UNKNOWN / RANGE_ERROR | UNKNOWN / RANGE_ERROR | — |
+| overflow-2 | 10149 | UNKNOWN / RANGE_ERROR | UNKNOWN / RANGE_ERROR | — |
+| overflow-3 | 17689 | UNKNOWN / RANGE_ERROR | UNKNOWN / RANGE_ERROR | — |
+| invalid-write-0 | 0 | UNKNOWN / INVALID_MODEL | UNKNOWN / INVALID_MODEL | — |
+| invalid-write-1 | 0 | UNKNOWN / INVALID_MODEL | UNKNOWN / INVALID_MODEL | — |
+
+- deadline tested 10 mutants. The engine counted 72535 states, the oracle counted 66528 across mutants and the original check had 6007.
+- durable tested 9 mutants. The engine counted 75336 states, the oracle counted 68429 across mutants and the original check had 6907.
+
+5 proofs and 7 strategies certified, 0 failures. 1 unavoidable, 6 dilemmas, 2 later outcomes. Identical certificates across limits counted once.
+
+## Consumer disagreements (0 of 38 operations)
+
+- delivery — 0 (0 counts only)
+- below — 0 (0 counts only)
+- above — 0 (0 counts only)
+- range-error class — 0 (0 counts only)
+- budget 3 — 0 (0 counts only)
+
+## Engine at 40,000 vs 200,000 states
+
+State cap only — 2 changed answers.
+
+- above check — UNKNOWN / STATE_LIMIT → VIOLATED
+- above solve — UNKNOWN / STATE_LIMIT → STRATEGY_EXISTS
+
+Browser defaults (10,000 information sets and 2,000 ms) — 2 changed answers.
+
+- above check — UNKNOWN / STATE_LIMIT → VIOLATED
+- above solve — UNKNOWN / STATE_LIMIT → STRATEGY_EXISTS
+
+0 additional failures.

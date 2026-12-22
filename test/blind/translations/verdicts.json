@@ -1,0 +1,101 @@
+{
+  "blind-01": {
+    "check": "VIOLATED",
+    "violated": [
+      "searchable"
+    ],
+    "solve": {}
+  },
+  "blind-02": {
+    "check": "HOLDS",
+    "violated": [],
+    "solve": {}
+  },
+  "blind-03": {
+    "check": "VIOLATED",
+    "violated": [
+      "settledBy5"
+    ],
+    "solve": {}
+  },
+  "blind-04": {
+    "check": "HOLDS",
+    "violated": [],
+    "solve": {}
+  },
+  "blind-05": {
+    "check": "VIOLATED",
+    "violated": [
+      "rollbackOnOld"
+    ],
+    "solve": {}
+  },
+  "blind-06": {
+    "check": "HOLDS",
+    "violated": [],
+    "solve": {}
+  },
+  "blind-07": {
+    "check": "VIOLATED",
+    "violated": [
+      "priceAgrees"
+    ],
+    "solve": {
+      "stall": "NO_STRATEGY"
+    }
+  },
+  "blind-08": {
+    "check": "VIOLATED",
+    "violated": [
+      "dayNotReplaced"
+    ],
+    "solve": {}
+  },
+  "blind-09": {
+    "check": "HOLDS",
+    "violated": [],
+    "solve": {}
+  },
+  "blind-10": {
+    "check": "VIOLATED",
+    "violated": [
+      "collectedBy4"
+    ],
+    "solve": {}
+  },
+  "blind-11": {
+    "check": "VIOLATED",
+    "violated": [
+      "bothPaid"
+    ],
+    "solve": {}
+  },
+  "blind-12": {
+    "check": "VIOLATED",
+    "violated": [
+      "streamKept"
+    ],
+    "solve": {}
+  },
+  "blind-13": {
+    "check": "VIOLATED",
+    "violated": [
+      "guestGetsFound"
+    ],
+    "solve": {}
+  },
+  "blind-14": {
+    "check": "HOLDS",
+    "violated": [],
+    "solve": {}
+  },
+  "blind-15": {
+    "check": "VIOLATED",
+    "violated": [
+      "noReject"
+    ],
+    "solve": {
+      "dispatcher": "NO_STRATEGY"
+    }
+  }
+}

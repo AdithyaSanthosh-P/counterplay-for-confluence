@@ -1,0 +1,748 @@
+{
+  "schema": "counterplay.model/1",
+  "id": "blind-08",
+  "title": "Publishing map tiles across a lease change",
+  "horizon": 5,
+  "params": [
+    {
+      "id": "decodeTicks",
+      "label": "Decompression timer (ticks)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "For an admitted compressed tile it starts a 2-tick decompression timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "value": 2
+    }
+  ],
+  "actors": [
+    {
+      "id": "nightRenderer",
+      "label": "Night renderer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Two renderers take consecutive leases for the same tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The night renderer holds ticket 1 at tick 0 and submits one compressed tile then.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each knows only its own scheduled lease and tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "dayRenderer",
+      "label": "Day renderer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Two renderers take consecutive leases for the same tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "At the start of tick 2 the day renderer takes ticket 2 and immediately submits one display-ready tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each knows only its own scheduled lease and tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "label": "Tile server",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The tile server starts with an empty display and a fencing counter of zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It sees its own queue, display and counter, with no lookup of the current lease.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ]
+    }
+  ],
+  "vars": [
+    {
+      "id": "nightSent",
+      "label": "Night tile submitted",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The night renderer holds ticket 1 at tick 0 and submits one compressed tile then.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Neither renderer sends again.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "nightRenderer",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "daySent",
+      "label": "Day tile submitted",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the start of tick 2 the day renderer takes ticket 2 and immediately submits one display-ready tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Neither renderer sends again.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "dayRenderer",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "counter",
+      "label": "Fencing counter",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The tile server starts with an empty display and a fencing counter of zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Otherwise it advances the counter to that ticket and admits the tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It sees its own queue, display and counter, with no lookup of the current lease.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "server",
+      "type": {
+        "kind": "int",
+        "min": 0,
+        "max": 2
+      },
+      "init": 0,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "display",
+      "label": "Displayed tile",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The tile server starts with an empty display and a fencing counter of zero.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each install replaces the displayed tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "It sees its own queue, display and counter, with no lookup of the current lease.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "We’ll observe the display through tick 5.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "server",
+      "type": {
+        "kind": "enum",
+        "values": [
+          "empty",
+          "night",
+          "day"
+        ]
+      },
+      "init": "empty",
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "admittedCompressed",
+      "label": "Compressed tile admitted, awaiting decode",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "For an admitted compressed tile it starts a 2-tick decompression timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "When that timer fires, the server installs the decoded tile using the admission recorded at intake.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "scope": "server",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    },
+    {
+      "id": "dayShown",
+      "label": "The day tile has been on display",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Once the day tile is on display the night tile must never replace it.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "note": "Records the requirement; not part of the real server.",
+      "scope": "server",
+      "type": {
+        "kind": "bool"
+      },
+      "init": false,
+      "readers": [],
+      "writers": [],
+      "durable": true
+    }
+  ],
+  "messages": [
+    {
+      "id": "nightSubmission",
+      "label": "Night submission (compressed)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The night renderer holds ticket 1 at tick 0 and submits one compressed tile then.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A submission carries its ticket.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The night submission takes 0 to 3 ticks.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Delivery and timer callbacks in the same tick may run in either order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Nothing is lost or duplicated, and neither renderer nor the server can crash or pause.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "nightRenderer",
+      "to": "server",
+      "fields": [
+        {
+          "name": "ticket",
+          "type": {
+            "kind": "int",
+            "min": 0,
+            "max": 2
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 3
+      }
+    },
+    {
+      "id": "daySubmission",
+      "label": "Day submission (display-ready)",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the start of tick 2 the day renderer takes ticket 2 and immediately submits one display-ready tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "A submission carries its ticket.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The day submission takes 0 or 1 tick.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Delivery and timer callbacks in the same tick may run in either order.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Nothing is lost or duplicated, and neither renderer nor the server can crash or pause.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "from": "dayRenderer",
+      "to": "server",
+      "fields": [
+        {
+          "name": "ticket",
+          "type": {
+            "kind": "int",
+            "min": 0,
+            "max": 2
+          }
+        }
+      ],
+      "maxDelay": {
+        "lit": 1
+      }
+    }
+  ],
+  "timers": [
+    {
+      "id": "decodeTimer",
+      "label": "Decompression timer",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "For an admitted compressed tile it starts a 2-tick decompression timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "server"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "submitNight",
+      "label": "Submit the compressed tile with ticket 1",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The night renderer holds ticket 1 at tick 0 and submits one compressed tile then.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "nightRenderer",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "not",
+        "args": [
+          {
+            "var": "nightSent"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "nightSubmission",
+          "fields": {
+            "ticket": {
+              "lit": 1
+            }
+          }
+        },
+        {
+          "set": "nightSent",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "submitDay",
+      "label": "Take ticket 2 and submit the display-ready tile",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "At the start of tick 2 the day renderer takes ticket 2 and immediately submits one display-ready tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Ticket 2 lasts through tick 5.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "dayRenderer",
+      "trigger": {
+        "on": "internal"
+      },
+      "guard": {
+        "op": "and",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "daySent"
+              }
+            ]
+          },
+          {
+            "op": "ge",
+            "args": [
+              {
+                "now": true
+              },
+              {
+                "lit": 2
+              }
+            ]
+          }
+        ]
+      },
+      "effects": [
+        {
+          "send": "daySubmission",
+          "fields": {
+            "ticket": {
+              "lit": 2
+            }
+          }
+        },
+        {
+          "set": "daySent",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "admitNight",
+      "label": "Admit the compressed tile and start decompression",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Otherwise it advances the counter to that ticket and admits the tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "For an admitted compressed tile it starts a 2-tick decompression timer.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "server",
+      "trigger": {
+        "on": "receive",
+        "message": "nightSubmission"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "field": "ticket"
+          },
+          {
+            "var": "counter"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "counter",
+          "to": {
+            "field": "ticket"
+          }
+        },
+        {
+          "set": "admittedCompressed",
+          "to": {
+            "lit": true
+          }
+        },
+        {
+          "startTimer": "decodeTimer",
+          "after": {
+            "param": "decodeTicks"
+          }
+        }
+      ]
+    },
+    {
+      "id": "discardNight",
+      "label": "Discard the night tile: ticket below the counter",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receipt the server discards a ticket below the counter.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "server",
+      "trigger": {
+        "on": "receive",
+        "message": "nightSubmission"
+      },
+      "guard": {
+        "op": "lt",
+        "args": [
+          {
+            "field": "ticket"
+          },
+          {
+            "var": "counter"
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "admitDay",
+      "label": "Admit and install the display-ready tile",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Otherwise it advances the counter to that ticket and admits the tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "The server installs an admitted display-ready tile in the admission step.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each install replaces the displayed tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "server",
+      "trigger": {
+        "on": "receive",
+        "message": "daySubmission"
+      },
+      "guard": {
+        "op": "ge",
+        "args": [
+          {
+            "field": "ticket"
+          },
+          {
+            "var": "counter"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "set": "counter",
+          "to": {
+            "field": "ticket"
+          }
+        },
+        {
+          "set": "display",
+          "to": {
+            "lit": "day"
+          }
+        },
+        {
+          "set": "dayShown",
+          "to": {
+            "lit": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "discardDay",
+      "label": "Discard the day tile: ticket below the counter",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "On receipt the server discards a ticket below the counter.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "server",
+      "trigger": {
+        "on": "receive",
+        "message": "daySubmission"
+      },
+      "guard": {
+        "op": "lt",
+        "args": [
+          {
+            "field": "ticket"
+          },
+          {
+            "var": "counter"
+          }
+        ]
+      },
+      "effects": []
+    },
+    {
+      "id": "installDecoded",
+      "label": "Install the decoded tile",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "When that timer fires, the server installs the decoded tile using the admission recorded at intake.",
+          "occurrence": 0,
+          "pageVersion": 1
+        },
+        {
+          "quote": "Each install replaces the displayed tile.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "actor": "server",
+      "trigger": {
+        "on": "timeout",
+        "timer": "decodeTimer"
+      },
+      "guard": {
+        "var": "admittedCompressed"
+      },
+      "effects": [
+        {
+          "set": "display",
+          "to": {
+            "lit": "night"
+          }
+        },
+        {
+          "set": "admittedCompressed",
+          "to": {
+            "lit": false
+          }
+        }
+      ]
+    }
+  ],
+  "decisions": [],
+  "faults": {
+    "budget": 0,
+    "lose": [],
+    "duplicate": [],
+    "crash": [],
+    "pause": []
+  },
+  "requirements": [
+    {
+      "id": "dayNotReplaced",
+      "label": "The night tile never replaces the day tile",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "Once the day tile is on display the night tile must never replace it.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "safety",
+      "predicate": {
+        "op": "or",
+        "args": [
+          {
+            "op": "not",
+            "args": [
+              {
+                "var": "dayShown"
+              }
+            ]
+          },
+          {
+            "op": "ne",
+            "args": [
+              {
+                "var": "display"
+              },
+              {
+                "lit": "night"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "tileBy3",
+      "label": "A tile on display by the end of tick 3",
+      "status": "confirmed",
+      "source": [
+        {
+          "quote": "The display must contain a tile by the end of tick 3.",
+          "occurrence": 0,
+          "pageVersion": 1
+        }
+      ],
+      "kind": "completion",
+      "predicate": {
+        "op": "ne",
+        "args": [
+          {
+            "var": "display"
+          },
+          {
+            "lit": "empty"
+          }
+        ]
+      },
+      "by": 3
+    }
+  ]
+}

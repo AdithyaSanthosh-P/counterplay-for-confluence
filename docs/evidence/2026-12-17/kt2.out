@@ -1,0 +1,33 @@
+
+> counterplay-for-confluence@0.0.0 killtest:2
+> tsx scripts/killtest-2.ts
+
+Seal verified: every sealed answer matches its digest.
+
+Confusion table (rows: expected; columns: engine)
+
+expected    VIOLATED     HOLDS   UNKNOWN
+VIOLATED          10         0         0
+HOLDS              0         5         0
+
+Per design
+  blind-01  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: false  solve: -
+  blind-02  expected HOLDS     engine HOLDS     correct  noStrategy expected: false  solve: -
+  blind-03  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: false  solve: -
+  blind-04  expected HOLDS     engine HOLDS     correct  noStrategy expected: false  solve: -
+  blind-05  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: false  solve: -
+  blind-06  expected HOLDS     engine HOLDS     correct  noStrategy expected: false  solve: -
+  blind-07  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: true  solve: stall: NO_STRATEGY
+  blind-08  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: false  solve: -
+  blind-09  expected HOLDS     engine HOLDS     correct  noStrategy expected: false  solve: -
+  blind-10  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: false  solve: -
+  blind-11  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: false  solve: -
+  blind-12  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: false  solve: -
+  blind-13  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: false  solve: -
+  blind-14  expected HOLDS     engine HOLDS     correct  noStrategy expected: false  solve: -
+  blind-15  expected VIOLATED  engine VIOLATED  correct  requirement: same sentence  noStrategy expected: true  solve: dispatcher: NO_STRATEGY
+
+Correct verdicts: 15 of 15 (pass mark 12)
+False safes: none
+
+KILL TEST 2: PASSED

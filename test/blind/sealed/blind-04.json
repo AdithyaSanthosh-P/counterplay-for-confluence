@@ -1,0 +1,514 @@
+{
+  "verdict": "HOLDS",
+  "requirement": "",
+  "reason": "Admission tests both the current ticket and the exclusive deadline at publication. Once ticket 8 is assigned, a late primary file cannot enter the slot. If the primary has not published, the handoff occurs at tick 3 or 5. Neither standby message can be lost and together they take at most two ticks, so the file is published by tick 7 even after a primary pause.",
+  "noStrategy": false,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-04",
+    "title": "Renewing the morning export slot",
+    "horizon": 7,
+    "params": [],
+    "actors": [
+      {
+        "id": "coordinator",
+        "label": "Export coordinator",
+        "status": "confirmed"
+      },
+      {
+        "id": "primary",
+        "label": "Primary builder",
+        "status": "confirmed"
+      },
+      {
+        "id": "standby",
+        "label": "Standby builder",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "asked",
+        "label": "Renewal sent",
+        "status": "confirmed",
+        "scope": "primary",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "sentFile",
+        "label": "Primary file sent",
+        "status": "confirmed",
+        "scope": "primary",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "expiry",
+        "label": "Exclusive expiry of ticket 7",
+        "status": "confirmed",
+        "scope": "coordinator",
+        "type": {
+          "kind": "int",
+          "min": 3,
+          "max": 5
+        },
+        "init": 3,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "current",
+        "label": "Current ticket",
+        "status": "confirmed",
+        "scope": "coordinator",
+        "type": {
+          "kind": "int",
+          "min": 7,
+          "max": 8
+        },
+        "init": 7,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "published",
+        "label": "Published ticket or zero for empty",
+        "status": "confirmed",
+        "scope": "coordinator",
+        "type": {
+          "kind": "int",
+          "min": 0,
+          "max": 8
+        },
+        "init": 0,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "renew",
+        "label": "Renew ticket 7",
+        "status": "confirmed",
+        "from": "primary",
+        "to": "coordinator",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "primaryFile",
+        "label": "File with ticket 7",
+        "status": "confirmed",
+        "from": "primary",
+        "to": "coordinator",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "order",
+        "label": "Work order for ticket 8",
+        "status": "confirmed",
+        "from": "coordinator",
+        "to": "standby",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "standbyFile",
+        "label": "File with ticket 8",
+        "status": "confirmed",
+        "from": "standby",
+        "to": "coordinator",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      }
+    ],
+    "timers": [],
+    "transitions": [
+      {
+        "id": "requestExtension",
+        "label": "Request extension",
+        "status": "confirmed",
+        "actor": "primary",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "asked"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "asked",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "renew"
+          }
+        ]
+      },
+      {
+        "id": "extend",
+        "label": "Extend ticket 7 until tick 5",
+        "status": "confirmed",
+        "actor": "coordinator",
+        "trigger": {
+          "on": "receive",
+          "message": "renew"
+        },
+        "guard": {
+          "op": "lt",
+          "args": [
+            {
+              "now": true
+            },
+            {
+              "lit": 3
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "expiry",
+            "to": {
+              "lit": 5
+            }
+          }
+        ]
+      },
+      {
+        "id": "submit",
+        "label": "Send primary file",
+        "status": "confirmed",
+        "actor": "primary",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 3
+                }
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "var": "sentFile"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "sentFile",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "primaryFile"
+          }
+        ]
+      },
+      {
+        "id": "handoff",
+        "label": "Assign ticket 8 at expiry",
+        "status": "confirmed",
+        "actor": "coordinator",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "current"
+                },
+                {
+                  "lit": 7
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "published"
+                },
+                {
+                  "lit": 0
+                }
+              ]
+            },
+            {
+              "op": "ge",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "var": "expiry"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "current",
+            "to": {
+              "lit": 8
+            }
+          },
+          {
+            "send": "order"
+          }
+        ]
+      },
+      {
+        "id": "returnStandby",
+        "label": "Return prepared file",
+        "status": "confirmed",
+        "actor": "standby",
+        "trigger": {
+          "on": "receive",
+          "message": "order"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "send": "standbyFile"
+          }
+        ]
+      },
+      {
+        "id": "takePrimary",
+        "label": "Publish under ticket 7",
+        "status": "confirmed",
+        "actor": "coordinator",
+        "trigger": {
+          "on": "receive",
+          "message": "primaryFile"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "published"
+                },
+                {
+                  "lit": 0
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "current"
+                },
+                {
+                  "lit": 7
+                }
+              ]
+            },
+            {
+              "op": "lt",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "var": "expiry"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "published",
+            "to": {
+              "lit": 7
+            }
+          }
+        ]
+      },
+      {
+        "id": "takeStandby",
+        "label": "Publish under ticket 8",
+        "status": "confirmed",
+        "actor": "coordinator",
+        "trigger": {
+          "on": "receive",
+          "message": "standbyFile"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "published"
+                },
+                {
+                  "lit": 0
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "current"
+                },
+                {
+                  "lit": 8
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "published",
+            "to": {
+              "lit": 8
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [],
+    "faults": {
+      "budget": 1,
+      "lose": [
+        "renew"
+      ],
+      "duplicate": [],
+      "crash": [],
+      "pause": [
+        {
+          "actor": "primary",
+          "maxTicks": 2
+        }
+      ]
+    },
+    "requirements": [
+      {
+        "id": "respectHandoff",
+        "label": "Once the standby takes over, the coordinator must never publish the primary’s file.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "or",
+          "args": [
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "var": "current"
+                },
+                {
+                  "lit": 8
+                }
+              ]
+            },
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "var": "published"
+                },
+                {
+                  "lit": 7
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "fileReady",
+        "label": "The export slot must contain a published file by the end of tick 7.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 7,
+        "predicate": {
+          "op": "ne",
+          "args": [
+            {
+              "var": "published"
+            },
+            {
+              "lit": 0
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

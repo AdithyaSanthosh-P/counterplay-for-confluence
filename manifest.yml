@@ -1,0 +1,256 @@
+app:
+  id: ari:cloud:ecosystem::app/1de1f525-6b08-47c5-a905-c5bd63fbc44a
+  rovo:
+    tag: cplay
+    description: "Checks design pages for distributed-systems bugs: verdicts, failing executions, regression tests"
+    keywords:
+      - design-review
+      - model-checking
+      - regression-tests
+  runtime:
+    name: nodejs24.x
+    # T-004 measured 235 to 264 MB peak at the resolver's 50,000 states; 512 is the documented default, stated here.
+    memoryMB: 512
+  compatibility:
+    confluence:
+      required: true
+    jira:
+      required: false
+
+modules:
+  confluence:globalPage:
+    - key: counterplay-home
+      resource: ui
+      resolver:
+        function: resolver
+      title: Counterplay
+      route: counterplay
+
+  macro:
+    - key: counterplay-review
+      resource: ui
+      resolver:
+        function: resolver
+      title: Counterplay review
+      description: Run the design on this page against every ordering of failures
+      layout: block
+
+  jira:issuePanel:
+    - key: counterplay-regressions
+      resource: ui
+      resolver:
+        function: resolver
+      title: Counterplay regressions
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      displayConditions:
+        entityPropertyExists:
+          entity: issue
+          propertyKey: counterplay
+
+  confluence:contentBylineItem:
+    - key: counterplay-byline
+      resource: ui
+      resolver:
+        function: resolver
+      title: Counterplay
+      tooltip: Counterplay design review
+      dynamicProperties:
+        function: byline-props
+      displayConditions:
+        entityPropertyExists:
+          entity: content
+          propertyKey: counterplay
+
+  rovo:agent:
+    - key: counterplay-reviewer
+      name: Counterplay design reviewer
+      description: Explains and drafts design reviews; every verdict comes from the
+        Counterplay checker
+      prompt: resource:ui;prompts/agent.txt
+      conversationStarters:
+        - Check this design and show me the shortest failure.
+        - Is there any correct choice for this design's decision?
+        - Our saved test is guarded. What assumption could still break the fix?
+        - Which designs have reviews?
+      actions:
+        - check-design
+        - find-policy
+        - break-fix
+        - explain-trace
+        - list-regressions
+        - draft-cards
+        - list-reviews
+        - read-page
+
+  # T-017 passed 18 Dec. Read actions only: draft-cards, the one write, is not exposed to outside clients (coord ruling).
+  rovo:mcp:
+    - key: counterplay-mcp
+      name: Counterplay design review
+      tools:
+        - check-design
+        - find-policy
+        - break-fix
+        - explain-trace
+        - list-regressions
+        - list-reviews
+
+  action:
+    - key: check-design
+      name: Check design
+      function: act-check
+      actionVerb: GET
+      description: |
+        Run the Counterplay checker on the design page and return its verdict
+      inputs:
+        pageId:
+          title: Page id
+          type: string
+          required: false
+          description: "Only a Confluence page id the user gave you; on a page, the answer is always for the page the user is on"
+    - key: find-policy
+      name: Find policy
+      function: act-policy
+      actionVerb: GET
+      description: |
+        Ask the checker whether any retry or stop policy satisfies the design's requirements
+      inputs:
+        pageId:
+          title: Page id
+          type: string
+          required: false
+          description: "Only a Confluence page id the user gave you; on a page, the answer is always for the page the user is on"
+        actor:
+          title: Actor
+          type: string
+          required: false
+          description: "The id of the actor whose decision to ask about; leave empty for every actor that owns a decision"
+    - key: break-fix
+      name: Break fix
+      function: act-break
+      actionVerb: GET
+      description: |
+        Attack the proposed fix on the design page and return the first execution that breaks it
+      inputs:
+        pageId:
+          title: Page id
+          type: string
+          required: false
+          description: "Only a Confluence page id the user gave you; on a page, the answer is always for the page the user is on"
+    - key: explain-trace
+      name: Explain trace
+      function: act-explain
+      actionVerb: GET
+      description: |
+        Return the checker's step captions for the stored counterexample and the sentences each step came from
+      inputs:
+        pageId:
+          title: Page id
+          type: string
+          required: false
+          description: "Only a Confluence page id the user gave you; on a page, the answer is always for the page the user is on"
+    - key: list-regressions
+      name: List regressions
+      function: act-list
+      actionVerb: GET
+      description: |
+        List the saved counterexamples for the design page and their current status
+      inputs:
+        pageId:
+          title: Page id
+          type: string
+          required: false
+          description: "Only a Confluence page id the user gave you; on a page, the answer is always for the page the user is on"
+    - key: draft-cards
+      name: Draft cards
+      function: act-draft
+      actionVerb: CREATE
+      description: |
+        Validate a proposed card set and store it as a draft for a person to confirm
+      inputs:
+        cards:
+          title: Cards
+          type: string
+          required: true
+          description: "The proposed card set as one JSON string"
+        pageId:
+          title: Page id
+          type: string
+          required: false
+          description: "Only a Confluence page id the user gave you; on a page, the answer is always for the page the user is on"
+    - key: list-reviews
+      name: List reviews
+      function: act-reviews
+      actionVerb: GET
+      description: |
+        List the Counterplay design reviews on pages the user can read, with each page's stored verdict
+      inputs:
+        titleContains:
+          title: Title contains
+          type: string
+          required: false
+          description: "Only reviews whose page title contains this text; leave empty for all"
+    - key: read-page
+      name: Read page
+      function: act-read
+      actionVerb: GET
+      description: |
+        Read the design page's title and plain text, to draft cards from its own sentences
+      inputs:
+        pageId:
+          title: Page id
+          type: string
+          required: false
+          description: "Only a Confluence page id the user gave you or that list-reviews returned; on a page, the answer is always for the page the user is on"
+
+  consumer:
+    - key: deep-check-consumer
+      queue: deep-check
+      function: deep-check
+
+  function:
+    - key: resolver
+      handler: backend/index.resolver
+    - key: act-check
+      handler: backend/index.actCheck
+    - key: act-policy
+      handler: backend/index.actPolicy
+    - key: act-break
+      handler: backend/index.actBreak
+    - key: act-explain
+      handler: backend/index.actExplain
+    - key: act-list
+      handler: backend/index.actList
+    - key: act-draft
+      handler: backend/index.actDraft
+    - key: act-reviews
+      handler: backend/index.actReviews
+    - key: act-read
+      handler: backend/index.actRead
+    - key: byline-props
+      handler: backend/index.bylineProps
+    - key: deep-check
+      handler: backend/index.deepCheck
+      timeoutSeconds: 900
+      runtime:
+        memoryMB: 1024
+
+resources:
+  - key: ui
+    path: static/ui/dist
+
+permissions:
+  scopes:
+    - storage:app
+    - read:page:confluence
+    - write:page:confluence
+    - delete:page:confluence
+    - read:space:confluence
+    - read:content-details:confluence
+    - write:comment:confluence
+    - read:jira-work
+    - write:jira-work
+  # A1 (18 Dec): view.theme.enable() injects <style> tags, which the default CSP refused (dark theme broke).
+  # Copied from https://developer.atlassian.com/platform/forge/manifest-reference/permissions/ (Styles).
+  content:
+    styles:
+      - "unsafe-inline"

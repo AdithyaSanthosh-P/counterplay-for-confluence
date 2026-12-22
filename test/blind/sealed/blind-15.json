@@ -1,0 +1,624 @@
+{
+  "verdict": "VIOLATED",
+  "requirement": "A renderer must never reject the preview for a format mismatch.",
+  "reason": "Deliver the opaque reference at tick 1 and the format tag at tick 2. The dispatcher sees the same reference, time and empty tag history whether the publisher upgraded or stayed on classic. Choosing classic leads to rejection of a packed bundle and choosing packed leads to rejection of a classic bundle. The later tag cannot redirect the reference.",
+  "noStrategy": true,
+  "model": {
+    "schema": "counterplay.model/1",
+    "id": "blind-15",
+    "title": "Dispatching preview jobs during a format rollout",
+    "horizon": 4,
+    "params": [],
+    "actors": [
+      {
+        "id": "publisher",
+        "label": "Bundle publisher",
+        "status": "confirmed"
+      },
+      {
+        "id": "dispatcher",
+        "label": "Preview dispatcher",
+        "status": "confirmed"
+      },
+      {
+        "id": "classic",
+        "label": "Classic pool",
+        "status": "confirmed"
+      },
+      {
+        "id": "packed",
+        "label": "Packed pool",
+        "status": "confirmed"
+      }
+    ],
+    "vars": [
+      {
+        "id": "bundle",
+        "label": "Stored bundle format",
+        "status": "confirmed",
+        "scope": "publisher",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "absent",
+            "classic",
+            "packed"
+          ]
+        },
+        "init": "absent",
+        "readers": [
+          "classic",
+          "packed"
+        ],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "known",
+        "label": "Format tag received",
+        "status": "confirmed",
+        "scope": "dispatcher",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "unknown",
+            "classic",
+            "packed"
+          ]
+        },
+        "init": "unknown",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "routed",
+        "label": "Reference routed",
+        "status": "confirmed",
+        "scope": "dispatcher",
+        "type": {
+          "kind": "bool"
+        },
+        "init": false,
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "classicJob",
+        "label": "Classic job result",
+        "status": "confirmed",
+        "scope": "classic",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "idle",
+            "rendered",
+            "rejected"
+          ]
+        },
+        "init": "idle",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      },
+      {
+        "id": "packedJob",
+        "label": "Packed job result",
+        "status": "confirmed",
+        "scope": "packed",
+        "type": {
+          "kind": "enum",
+          "values": [
+            "idle",
+            "rendered",
+            "rejected"
+          ]
+        },
+        "init": "idle",
+        "readers": [],
+        "writers": [],
+        "durable": true
+      }
+    ],
+    "messages": [
+      {
+        "id": "job",
+        "label": "Opaque job reference",
+        "status": "confirmed",
+        "from": "publisher",
+        "to": "dispatcher",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "metadata",
+        "label": "Format tag",
+        "status": "confirmed",
+        "from": "publisher",
+        "to": "dispatcher",
+        "fields": [
+          {
+            "name": "format",
+            "type": {
+              "kind": "enum",
+              "values": [
+                "classic",
+                "packed"
+              ]
+            }
+          }
+        ],
+        "maxDelay": {
+          "lit": 2
+        }
+      },
+      {
+        "id": "toClassic",
+        "label": "Classic queue reference",
+        "status": "confirmed",
+        "from": "dispatcher",
+        "to": "classic",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      },
+      {
+        "id": "toPacked",
+        "label": "Packed queue reference",
+        "status": "confirmed",
+        "from": "dispatcher",
+        "to": "packed",
+        "fields": [],
+        "maxDelay": {
+          "lit": 1
+        }
+      }
+    ],
+    "timers": [],
+    "transitions": [
+      {
+        "id": "stay",
+        "label": "Publish on classic build",
+        "status": "confirmed",
+        "actor": "publisher",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "bundle"
+                },
+                {
+                  "lit": "absent"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "bundle",
+            "to": {
+              "lit": "classic"
+            }
+          },
+          {
+            "send": "job"
+          },
+          {
+            "send": "metadata",
+            "fields": {
+              "format": {
+                "lit": "classic"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "upgrade",
+        "label": "Upgrade and publish packed bundle",
+        "status": "confirmed",
+        "actor": "publisher",
+        "trigger": {
+          "on": "internal"
+        },
+        "guard": {
+          "op": "and",
+          "args": [
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "now": true
+                },
+                {
+                  "lit": 1
+                }
+              ]
+            },
+            {
+              "op": "eq",
+              "args": [
+                {
+                  "var": "bundle"
+                },
+                {
+                  "lit": "absent"
+                }
+              ]
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "bundle",
+            "to": {
+              "lit": "packed"
+            }
+          },
+          {
+            "send": "job"
+          },
+          {
+            "send": "metadata",
+            "fields": {
+              "format": {
+                "lit": "packed"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "remember",
+        "label": "Store format tag",
+        "status": "confirmed",
+        "actor": "dispatcher",
+        "trigger": {
+          "on": "receive",
+          "message": "metadata"
+        },
+        "guard": {
+          "lit": true
+        },
+        "effects": [
+          {
+            "set": "known",
+            "to": {
+              "field": "format"
+            }
+          }
+        ]
+      },
+      {
+        "id": "useClassic",
+        "label": "Route tagged job to classic",
+        "status": "confirmed",
+        "actor": "dispatcher",
+        "trigger": {
+          "on": "receive",
+          "message": "job"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "known"
+            },
+            {
+              "lit": "classic"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "routed",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "toClassic"
+          }
+        ]
+      },
+      {
+        "id": "chooseClassic",
+        "label": "Choose classic for untagged job",
+        "status": "confirmed",
+        "actor": "dispatcher",
+        "trigger": {
+          "on": "receive",
+          "message": "job"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "known"
+            },
+            {
+              "lit": "unknown"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "routed",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "toClassic"
+          }
+        ]
+      },
+      {
+        "id": "renderClassic",
+        "label": "Render matching bundle",
+        "status": "confirmed",
+        "actor": "classic",
+        "trigger": {
+          "on": "receive",
+          "message": "toClassic"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "bundle"
+            },
+            {
+              "lit": "classic"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "classicJob",
+            "to": {
+              "lit": "rendered"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rejectClassic",
+        "label": "Reject incompatible bundle",
+        "status": "confirmed",
+        "actor": "classic",
+        "trigger": {
+          "on": "receive",
+          "message": "toClassic"
+        },
+        "guard": {
+          "op": "ne",
+          "args": [
+            {
+              "var": "bundle"
+            },
+            {
+              "lit": "classic"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "classicJob",
+            "to": {
+              "lit": "rejected"
+            }
+          }
+        ]
+      },
+      {
+        "id": "usePacked",
+        "label": "Route tagged job to packed",
+        "status": "confirmed",
+        "actor": "dispatcher",
+        "trigger": {
+          "on": "receive",
+          "message": "job"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "known"
+            },
+            {
+              "lit": "packed"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "routed",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "toPacked"
+          }
+        ]
+      },
+      {
+        "id": "choosePacked",
+        "label": "Choose packed for untagged job",
+        "status": "confirmed",
+        "actor": "dispatcher",
+        "trigger": {
+          "on": "receive",
+          "message": "job"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "known"
+            },
+            {
+              "lit": "unknown"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "routed",
+            "to": {
+              "lit": true
+            }
+          },
+          {
+            "send": "toPacked"
+          }
+        ]
+      },
+      {
+        "id": "renderPacked",
+        "label": "Render matching bundle",
+        "status": "confirmed",
+        "actor": "packed",
+        "trigger": {
+          "on": "receive",
+          "message": "toPacked"
+        },
+        "guard": {
+          "op": "eq",
+          "args": [
+            {
+              "var": "bundle"
+            },
+            {
+              "lit": "packed"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "packedJob",
+            "to": {
+              "lit": "rendered"
+            }
+          }
+        ]
+      },
+      {
+        "id": "rejectPacked",
+        "label": "Reject incompatible bundle",
+        "status": "confirmed",
+        "actor": "packed",
+        "trigger": {
+          "on": "receive",
+          "message": "toPacked"
+        },
+        "guard": {
+          "op": "ne",
+          "args": [
+            {
+              "var": "bundle"
+            },
+            {
+              "lit": "packed"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "set": "packedJob",
+            "to": {
+              "lit": "rejected"
+            }
+          }
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "untagged",
+        "label": "Pool for untagged job",
+        "status": "confirmed",
+        "actor": "dispatcher",
+        "options": [
+          "chooseClassic",
+          "choosePacked"
+        ]
+      }
+    ],
+    "faults": {
+      "budget": 0,
+      "lose": [],
+      "duplicate": [],
+      "crash": [],
+      "pause": []
+    },
+    "requirements": [
+      {
+        "id": "compatible",
+        "label": "A renderer must never reject the preview for a format mismatch.",
+        "status": "confirmed",
+        "kind": "safety",
+        "predicate": {
+          "op": "and",
+          "args": [
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "var": "classicJob"
+                },
+                {
+                  "lit": "rejected"
+                }
+              ]
+            },
+            {
+              "op": "ne",
+              "args": [
+                {
+                  "var": "packedJob"
+                },
+                {
+                  "lit": "rejected"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "dispatched",
+        "label": "The dispatcher must have routed the job by the end of tick 2.",
+        "status": "confirmed",
+        "kind": "completion",
+        "by": 2,
+        "predicate": {
+          "var": "routed"
+        }
+      }
+    ]
+  }
+}
